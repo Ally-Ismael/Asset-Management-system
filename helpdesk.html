@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Helpdesk</title>
+    <link rel="stylesheet" href="helpdesk.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Helpdesk Management System</h1>
+        <nav class="nav-menu">
+            <button onclick="showDashboard()">
+                📊 Dashboard
+            </button>
+            <button onclick="showAllTickets()">
+                🎫 All Tickets
+            </button>
+            <button onclick="showNewTicket()">
+                ➕ New Ticket
+            </button>
+            <button onclick="showMyTickets()">
+                👤 My Tickets
+            </button>
+            <button onclick="showReports()">
+                📈 Reports
+            </button>
+        </nav>
+        <div id="content">
+            <!-- Dynamic content will appear here -->
+        </div>
+    </div>
+    <script src="helpdesk.js"></script>
+</body>
+</html>
