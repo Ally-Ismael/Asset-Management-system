@@ -69,7 +69,7 @@
                 <!-- Quick Actions -->
                 <div class="dashboard-actions">
                     <h3>Quick Actions</h3>
-                    <div class="flex-gap-wrap">
+                    <div class="flex-gap-wrap" id="quick-actions">
                         <a href="scan.html" class="btn btn-primary">Scan Asset</a>
                         <a href="add-asset.html" class="btn btn-success">Add New Asset</a>
                         <a href="reports.html" class="btn btn-secondary">View Reports</a>
@@ -125,5 +125,25 @@
     </div>
 
     <script src="app.js"></script>
+    <!-- Add this button in the quick actions area, visible only to Veronika and AssetmanagementAD -->
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const user = window.app?.currentUser;
+        if (
+            user &&
+            (user.username === 'shihepoV@namwater.com.na' ||
+             user.username === 'AssetmanagementAD')
+        ) {
+            const quickActions = document.getElementById('quick-actions');
+            if (quickActions) {
+                const scanBtn = document.createElement('a');
+                scanBtn.href = 'scan.html';
+                scanBtn.className = 'btn btn-primary';
+                scanBtn.textContent = 'Entrance Scan';
+                quickActions.appendChild(scanBtn);
+            }
+        }
+    });
+    </script>
 </body>
 </html>

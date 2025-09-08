@@ -1,27 +1,44 @@
 # Asset Management System
 
-A modern, responsive web application for managing company assets built with HTML, CSS, and JavaScript. This application allows users to track assets, manage check-ins and check-outs, generate reports, and manage user accounts.
+A modern, responsive web application for managing company assets and IT help desk operations, built with HTML, CSS, and JavaScript. This application allows users to track assets, manage check-ins and check-outs, generate reports, manage user accounts, and handle entrance/exit logging for company and personal PCs.
 
 ## Features
 
 ### 🔐 User Management
 - Pre-provisioned authentication (no self-registration)
-- Role-based access control (Admin)
+- Role-based access control (Admin, Officer, Viewer)
 - User profile management
 - Password change (self-service)
+- **Special accounts:**  
+  - louwS@namwater.com.na / ICT12345678 (Admin, Shadie)  
+  - tjivikuaM@namwater.com.na / ICT87654321 (Admin, Tjivikua)  
+  - shihepoV@namwater.com.na / ICT87654321 (Admin, Veronika)  
+  - AssetmanagementAD / NamwaterassetM@654321 (Admin)  
+  - officer1@namwater.com.na / Officer@ICT54321 (Officer)  
+  - officer2@namwater.com.na / Officer@ICT01234 (Officer)
 
 ### 📦 Asset Management
 - Add, view, and manage company assets
-- Asset categorization (Laptop, Desktop, Monitor, Printer, Phone, Tablet, Car, etc.)
+- Asset categorization (Laptop, Desktop, Monitor, Printer, Phone, Tablet, Car, Mouse, Servers, Switches, Dockstation, TP-Link, Bags, etc.)
 - Asset status tracking (Available, Checked Out, Issued, Loaned)
 - Asset assignment to users (with AD search UI)
+- **Purchase Date** field (replaces Purchase Order Number)
 
-### 📊 Scanning System
-- Check-in and check-out functionality
+### 📊 Scanning System & Entrance Register
+- Check-in and check-out functionality for assets
 - Real-time asset status updates
 - Location tracking
 - Transaction history
 - Scanner-friendly input (Enter submits)
+- **Entrance Scan:**  
+  - Officers log in and see only the scan UI  
+  - Scan company or personal PCs at building entrance/exit  
+  - For company PCs: scan asset number, auto-pull employee and asset info  
+  - For personal PCs: manual entry of employee name and laptop brand/type  
+  - Check In/Out with automatic date-time logging  
+  - Daily, weekly, monthly, yearly, and all-time reports  
+  - Export logs to CSV  
+  - Veronika and AssetmanagementAD see scan as a Quick Action on their dashboard
 
 ### 📈 Reporting & Analytics
 - Asset summary reports
@@ -30,7 +47,17 @@ A modern, responsive web application for managing company assets built with HTML
 - Asset status reports
 - Individual user and individual asset reports
 - System logs
+- **Entrance logs reports** (by period, group, or single item)
+- Help Desk reports
 - Export functionality (CSV)
+
+### 📨 Help Desk & Ticketing
+- Ticketing system for IT requests and problems
+- Users send emails to HelpDeskIT@namwater.com.na, which appear as tickets
+- Tickets have columns: ticket number, status, assignee, etc.
+- Shadie assigns tickets to responsible IT staff
+- IT staff respond to tickets, and responses are sent to the original sender with the ticket number
+- Communication and status tracking for each ticket
 
 ### 🎨 Modern UI/UX
 - Responsive design for all devices
@@ -60,9 +87,13 @@ A modern, responsive web application for managing company assets built with HTML
 1. Login with one of the provisioned accounts:
    - louwS@namwater.com.na / ICT12345678
    - tjivikuaM@namwater.com.na / ICT87654321
+   - shihepoV@namwater.com.na / ICT87654321
    - AssetmanagementAD / NamwaterassetM@654321
-2. Add some assets to the system
+   - officer1@namwater.com.na / Officer@ICT54321
+   - officer2@namwater.com.na / Officer@ICT01234
+2. Add some assets to the system (admins only)
 3. Start tracking asset check-ins and check-outs
+4. Officers use the scan interface for entrance/exit logging
 
 ## File Structure
 
@@ -71,11 +102,11 @@ asset-management-system/
 ├── index.html              # Home page
 ├── login.html              # Login page
 ├── dashboard.html          # Main dashboard
-├── scan.html               # Asset scanning page
+├── scan.html               # Entrance scan page (officers only, quick action for Veronika/AssetmanagementAD)
 ├── add-asset.html          # Add new assets
 ├── issue-asset.html        # Issue asset to user
 ├── loan-return.html        # Loan and return assets
-├── reports.html            # Reports and analytics
+├── reports.html            # Reports and analytics (including entrance logs)
 ├── users.html              # User management (legacy)
 ├── styles.css              # Main stylesheet
 ├── app.js                  # Main JavaScript application
@@ -90,11 +121,21 @@ asset-management-system/
 3. **Scan Assets**: Check in or check out assets using the scan functionality
 4. **View Reports**: Access transaction history and asset status
 
-### For Administrators
+### For Administrators (Shadie, Tjivikua, Veronika, AssetmanagementAD)
 1. **User Management**: Add, edit, and manage user accounts
 2. **Asset Management**: Add new assets and assign them to users
 3. **Reports**: Generate comprehensive reports on system usage
 4. **System Monitoring**: Track all transactions and user activity
+5. **Help Desk**: Assign and manage IT tickets
+
+### For Officers (Entrance)
+1. **Login**: Use your officer credentials
+2. **Scan UI**: Scan company or personal PCs at entrance/exit
+3. **Check In/Out**: Record and verify asset movement
+4. **View/Export Logs**: Generate and export entrance logs as needed
+
+### For Veronika & AssetmanagementAD
+- See "Entrance Scan" as a Quick Action on the dashboard for easy access
 
 ## Data Storage
 
@@ -111,6 +152,7 @@ All data is stored locally in the browser's localStorage. This means:
 - Session management
 - Input validation
 - XSS protection through proper HTML escaping
+- Role-based access control for all sensitive actions
 
 ## Browser Compatibility
 
@@ -122,7 +164,7 @@ All data is stored locally in the browser's localStorage. This means:
 ## Customization
 
 ### Adding New Asset Types
-Edit the asset type options in `add-asset.html` and `reports.html`:
+Edit the asset type options in `add-asset.html`, `issue-asset.html`, and `reports.html`:
 
 ```html
 <option value="new-type">New Asset Type</option>
@@ -174,4 +216,4 @@ For support or questions, please open an issue in the repository or contact the 
 
 ---
 
-**Note**: This is a demonstration application. For production use, consider implementing proper security measures, database storage, and server-side validation."# Management-System" 
+**Note**: This is a demonstration application. For production use, consider implementing proper security measures, database storage, and server-side validation."# Management-System"
