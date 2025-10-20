@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Entrance Scan - Asset Management System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .form-container { max-width: 500px; margin: 40px auto; background: #fff; border-radius: 10px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); padding: 32px; }
+        .form-title { text-align: center; margin-bottom: 24px; }
+        .form-group { margin-bottom: 18px; }
+        .form-group label { font-weight: 600; }
+        .btn { min-width: 120px; }
+        #scanResult { margin-top: 18px; font-weight: 600; }
+        .log-table { width: 100%; border-collapse: collapse; margin-top: 30px; }
+        .log-table th, .log-table td { border: 1px solid #e0e0e0; padding: 8px 10px; text-align: left; }
+        .log-table th { background: #f7f7fa; }
+        .log-table tr:nth-child(even) { background: #fafbfc; }
+        .report-controls { margin: 24px 0 12px 0; display: flex; gap: 10px; flex-wrap: wrap; }
+        
+        /* Navigation styling for officer/admin */
+        #officerNav, #adminNav { 
+            display: flex !important; 
+            gap: 2rem; 
+            align-items: center; 
+            width: 100%; 
+        }
+        #scanNav { width: 100%; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header class="header">
+        <h1>Entrance Scan</h1>
+        <nav class="nav" id="scanNav">
+            <!-- Officer Navigation -->
+            <div id="officerNav" style="display:none;">
+                <a href="index.html" class="nav-link">🏠 Home</a>
+                <button id="logoutBtnOfficer" class="btn btn-danger" style="margin-left:auto;">Logout</button>
+            </div>
+            
+            <!-- Admin/Manager Navigation -->
+            <div id="adminNav" style="display:none;">
+                <a href="dashboard_updated.html" class="nav-link">← Back to Dashboard</a>
+                <a href="reports.html" class="nav-link">Reports</a>
+                <button id="logoutBtn" class="btn btn-danger" style="margin-left:auto;">Logout</button>
+            </div>
+        </nav>
+    </header>
+    <main class="main-content">
+        <div class="form-container">
+            <h2 class="form-title">Scan PC/Laptop at Entrance</h2>
+            <form id="scanForm" autocomplete="off">
+                <div class="form-group">
+                    <label>
+                        <input type="radio" name="pcType" value="company" checked> Company PC
+                    </label>
+                    <label style="margin-left: 20px;">
+                        <input type="radio" name="pcType" value="personal"> Personal PC
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label for="assetNumber">Laptop/PC Number</label>
+                    <input type="text" id="assetNumber" name="assetNumber" required placeholder="Scan or enter asset number">
+                </div>
+                <div id="manualFields" style="display:none;">
+                    <div class="form-group">
+                        <label for="employeeName">Employee Name</label>
+                        <input type="text" id="employeeName" name="employeeName" placeholder="Enter employee name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="laptopBrand">Laptop Brand</label>
+                        <input type="text" id="laptopBrand" name="laptopBrand" placeholder="e.g. HP, Dell, Apple" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="laptopModel">Laptop Model</label>
+                        <input type="text" id="laptopModel" name="laptopModel" placeholder="e.g. ProBook 450, Latitude 5420, MacBook Pro">
+                    </div>
+                    <div class="form-group">
+                        <label for="serialNumber">Serial Number</label>
+                        <input type="text" id="serialNumber" name="serialNumber" placeholder="Enter serial number">
+                    </div>
+                    <div class="form-group">
+                        <label for="purpose">Purpose</label>
+                        <input type="text" id="purpose" name="purpose" placeholder="e.g. Work from home, Meeting, Training">
+                    </div>
+                    <div class="form-group">
+                        <label for="condition">Condition</label>
+                        <select id="condition" name="condition">
+                            <option value="excellent">Excellent</option>
+                            <option value="good" selected>Good</option>
+                            <option value="fair">Fair</option>
+                            <option value="poor">Poor</option>
+                            <option value="damaged">Damaged</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="notes">Notes</label>
+                        <textarea id="notes" name="notes" rows="2" placeholder="Additional notes"></textarea>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <button type="button" id="checkInBtn" class="btn btn-primary">Check In</button>
+                    <button type="button" id="checkOutBtn" class="btn btn-secondary">Check Out</button>
+                </div>
+            </form>
+            <div id="scanResult"></div>
+        </div>
+
+        <div class="form-container" style="margin-top:40px;">
+            <h3>Entrance Logs</h3>
+            <div class="report-controls">
+                <label>Period:
+                    <select id="logPeriod">
+                        <option value="daily">Today</option>
+                        <option value="weekly">This Week</option>
+                        <option value="monthly">This Month</option>
+                        <option value="yearly">This Year</option>
+                        <option value="all">All</option>
+                    </select>
+                </label>
+                <button class="btn btn-primary" id="exportLogsBtn">Export Logs (CSV)</button>
+            </div>
+            <div id="logsTable"></div>
+        </div>
+    </main>
+    <footer class="footer" id="scanFooter">
+        <p>&copy; 2025 Asset Management System - NamWater. All rights reserved.</p>
+    </footer>
+</div>
+<script src="app.js"></script>
+<script>
+    // --- Officer/Entrance Scan Logic ---
+    
+    // Wait for app to be initialized
+    function waitForApp(callback) {
+        if (window.app) {
+            callback();
+        } else {
+            setTimeout(() => waitForApp(callback), 100);
+        }
+    }
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        waitForApp(function() {
+        const pcTypeRadios = document.getElementsByName('pcType');
+        const manualFields = document.getElementById('manualFields');
+        const scanResult = document.getElementById('scanResult');
+        const scanForm = document.getElementById('scanForm');
+        const assetNumberInput = document.getElementById('assetNumber');
+        const employeeNameInput = document.getElementById('employeeName');
+        const laptopBrandInput = document.getElementById('laptopBrand');
+        const laptopModelInput = document.getElementById('laptopModel');
+        const serialNumberInput = document.getElementById('serialNumber');
+        const purposeInput = document.getElementById('purpose');
+        const conditionInput = document.getElementById('condition');
+        const notesInput = document.getElementById('notes');
+
+        // Show/hide manual fields for personal PC
+        pcTypeRadios.forEach(radio => {
+            radio.addEventListener('change', function() {
+                manualFields.style.display = (this.value === 'personal') ? 'block' : 'none';
+            });
+        });
+
+        function getOfficer() {
+            return window.app?.currentUser?.username || '';
+        }
+
+        function scanHandler(checkType) {
+            const isCompanyPC = document.querySelector('input[name="pcType"]:checked').value === 'company';
+            const assetNumber = assetNumberInput.value.trim();
+            let manualData = {};
+            if (!assetNumber) {
+                scanResult.textContent = "Please scan or enter the asset number.";
+                scanResult.style.color = "red";
+                return;
+            }
+            if (!isCompanyPC) {
+                if (!employeeNameInput.value.trim() || !laptopBrandInput.value.trim()) {
+                    scanResult.textContent = "Please enter employee name and laptop brand for personal PC.";
+                    scanResult.style.color = "red";
+                    return;
+                }
+                manualData.employee = employeeNameInput.value.trim();
+                manualData.laptopBrand = laptopBrandInput.value.trim();
+                manualData.laptopModel = laptopModelInput.value.trim();
+                manualData.serialNumber = serialNumberInput.value.trim();
+                manualData.purpose = purposeInput.value.trim();
+                manualData.condition = conditionInput.value;
+                manualData.notes = notesInput.value.trim();
+            }
+            const result = window.app.handleEntranceScan(
+                assetNumber,
+                isCompanyPC,
+                getOfficer(),
+                checkType,
+                manualData
+            );
+            if (result.error) {
+                scanResult.textContent = result.error;
+                scanResult.style.color = 'red';
+            } else {
+                scanResult.textContent = 'Recorded successfully! (' + (checkType === 'in' ? 'Check In' : 'Check Out') + ')';
+                scanResult.style.color = 'green';
+                scanForm.reset();
+                manualFields.style.display = 'none';
+                renderLogsTable();
+            }
+        }
+
+        document.getElementById('checkInBtn').onclick = () => scanHandler('in');
+        document.getElementById('checkOutBtn').onclick = () => scanHandler('out');
+
+        // --- Logs Table & Export ---
+        function renderLogsTable() {
+            const period = document.getElementById('logPeriod').value;
+            let logs = [];
+            if (period === 'all') {
+                logs = window.app.getEntranceLogs();
+            } else {
+                logs = window.app.getEntranceLogsByPeriod(period);
+            }
+            if (!logs.length) {
+                document.getElementById('logsTable').innerHTML = '<p style="color:#888;">No logs for selected period.</p>';
+                return;
+            }
+            let html = `<table class="log-table">
+                <thead>
+                    <tr>
+                        <th>Date/Time</th>
+                        <th>Officer</th>
+                        <th>Asset Number</th>
+                        <th>Employee</th>
+                        <th>Brand</th>
+                        <th>Model</th>
+                        <th>Serial Number</th>
+                        <th>Type</th>
+                        <th>Action</th>
+                        <th>Purpose</th>
+                        <th>Condition</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+            `;
+            logs.forEach(log => {
+                html += `<tr>
+                    <td>${new Date(log.timestamp).toLocaleString()}</td>
+                    <td>${log.officerName || log.officer}</td>
+                    <td>${log.assetNumber}</td>
+                    <td>${log.employeeName || log.employee || ''}</td>
+                    <td>${log.laptopBrand || log.brand || ''}</td>
+                    <td>${log.laptopModel || ''}</td>
+                    <td>${log.serialNumber || ''}</td>
+                    <td>${log.laptopType === 'company' ? 'Company' : 'Personal'}</td>
+                    <td>${log.action === 'check_in' ? 'IN' : 'OUT'}</td>
+                    <td>${log.purpose || ''}</td>
+                    <td>${log.condition || ''}</td>
+                    <td>${log.notes || ''}</td>
+                </tr>`;
+            });
+            html += '</tbody></table>';
+            document.getElementById('logsTable').innerHTML = html;
+        }
+
+        document.getElementById('logPeriod').addEventListener('change', renderLogsTable);
+
+        document.getElementById('exportLogsBtn').addEventListener('click', function() {
+            const period = document.getElementById('logPeriod').value;
+            let logs = [];
+            if (period === 'all') {
+                logs = window.app.getEntranceLogs();
+            } else {
+                logs = window.app.getEntranceLogsByPeriod(period);
+            }
+            if (!logs.length) {
+                alert('No logs to export.');
+                return;
+            }
+            const csvRows = [];
+            csvRows.push('Date/Time,Officer,Type,Asset Number,Employee,Brand/Type,Company/Personal,Check');
+            logs.forEach(log => {
+                csvRows.push([
+                    new Date(log.timestamp).toLocaleString(),
+                    log.officer,
+                    log.assetType || '',
+                    log.assetNumber,
+                    log.employee || '',
+                    log.brand || '',
+                    log.isCompanyPC ? 'Company' : 'Personal',
+                    log.checkType === 'in' ? 'IN' : 'OUT'
+                ].map(val => `"${val}"`).join(','));
+            });
+            const csvContent = csvRows.join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'entrance_logs.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        });
+
+            // Initial render
+            renderLogsTable();
+            
+            // Show appropriate navigation based on user role
+            const user = window.app?.currentUser;
+            const isOfficer = user && user.role === 'officer';
+            
+            if (isOfficer) {
+                // Show officer navigation (Home + Logout)
+                document.getElementById('officerNav').style.display = 'flex';
+                document.getElementById('adminNav').style.display = 'none';
+                document.getElementById('scanFooter').style.display = 'block';
+                
+                // Setup officer logout
+                document.getElementById('logoutBtnOfficer').addEventListener('click', () => {
+                    window.app.logout();
+                });
+            } else {
+                // Show admin navigation (Back + Reports + Logout)
+                document.getElementById('officerNav').style.display = 'none';
+                document.getElementById('adminNav').style.display = 'flex';
+                document.getElementById('scanFooter').style.display = 'block';
+                
+                // Setup admin logout
+                document.getElementById('logoutBtn').addEventListener('click', () => {
+                    window.app.logout();
+                });
+            }
+        });
+    });
+</script>
+</body>
+</html>

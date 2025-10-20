@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Asset - Asset Management System</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .form-container {
+            max-width: 600px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>Asset Management System</h1>
+            <nav class="nav">
+                <a href="index.html" class="nav-link">Home</a>
+                <a href="login.html" class="nav-link">Login</a>
+                <a href="dashboard_updated.html" class="nav-link">Dashboard</a>
+                <button id="logoutBtn" class="btn btn-danger ml-auto">Logout</button>
+            </nav>
+        </header>
+
+        <main class="main-content">
+            <div class="form-container">
+                <h2 class="form-title">Add New Asset</h2>
+                <p style="text-align: center; color: #666; margin-bottom: 1.5rem;">Logged in as: <strong id="loggedInUser">Loading...</strong></p>
+                
+                <form id="addAssetForm">
+                    <div class="form-group">
+                        <label for="assetNumber">Asset Number</label>
+                        <input type="text" id="assetNumber" name="assetNumber" required placeholder="NWC12345">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="assetType">Asset Type</label>
+                        <select id="assetType" name="assetType" required>
+                            <option value="">Select Asset Type</option>
+                            <option value="laptop">Laptop</option>
+                            <option value="desktop">Desktop Computer</option>
+                            <option value="monitor">Monitor</option>
+                            <option value="printer">Printer</option>
+                            <option value="phone">Phone</option>
+                            <option value="tablet">Tablet</option>
+                            <option value="car">Company Car</option>
+                            <option value="mouse">Mouse</option>
+                            <option value="servers">Servers</option>
+                            <option value="switches">Switches</option>
+                            <option value="dockstation">Dockstation</option>
+                            <option value="TP-Link">TP-Link</option>
+                            <option value="bags">Bags</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="description">Description</label>
+                        <textarea id="description" name="description" rows="3" placeholder="Enter asset description"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="serialNumber">Serial Number</label>
+                        <input type="text" id="serialNumber" name="serialNumber" placeholder="Enter serial number">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="moduleOrMac">Module/MAC</label>
+                        <input type="text" id="moduleOrMac" name="moduleOrMac" placeholder="Enter module or MAC address">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="location">Location</label>
+                        <input type="text" id="location" name="location" required placeholder="Enter asset location">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="orderNumber">Order Number</label>
+                        <input type="text" id="orderNumber" name="orderNumber" placeholder="Enter order number">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="adSearch">Assign To (AD Search)</label>
+                        <input type="text" id="adSearch" placeholder="Type a name or email to search AD">
+                        <datalist id="adResults"></datalist>
+                        <input type="hidden" id="assignedTo" name="assignedTo">
+                        <small>Start typing to search Active Directory. Select a result to assign.</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <button type="submit" class="btn btn-primary">Add Asset</button>
+                        <a href="dashboard_updated.html" class="btn btn-secondary">Back to Dashboard</a>
+                    </div>
+                </form>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <p>&copy; 2025 Asset Management System. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        // Display logged-in user
+        document.addEventListener('DOMContentLoaded', function() {
+            const currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+            const loggedInUserElement = document.getElementById('loggedInUser');
+            
+            if (currentUser) {
+                const displayName = currentUser.firstname && currentUser.surname 
+                    ? `${currentUser.firstname} ${currentUser.surname}` 
+                    : currentUser.username;
+                loggedInUserElement.textContent = displayName;
+            } else {
+                loggedInUserElement.textContent = 'Not logged in';
+                // Redirect to login if not logged in
+                setTimeout(() => {
+                    window.location.href = 'login.html';
+                }, 1000);
+            }
+        });
+
+        // AD search hookup
+        document.addEventListener('DOMContentLoaded', function() {
+            const searchInput = document.getElementById('adSearch');
+            const resultsList = document.getElementById('adResults');
+            const assignedToInput = document.getElementById('assignedTo');
+
+            function updateResults() {
+                const term = searchInput.value.trim();
+                resultsList.innerHTML = '';
+                if (!term) return;
+                const results = window.app?.searchActiveDirectory(term) || [];
+                results.forEach(r => {
+                    const option = document.createElement('option');
+                    option.value = `${r.name} <${r.email}>`;
+                    resultsList.appendChild(option);
+                });
+                searchInput.setAttribute('list', 'adResults');
+            }
+
+            searchInput.addEventListener('input', updateResults);
+            searchInput.addEventListener('change', function() {
+                assignedToInput.value = this.value;
+            });
+        });
+    </script>
+</body>
+</html>

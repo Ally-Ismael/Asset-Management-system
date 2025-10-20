@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IT Helpdesk - NamWater Asset Management</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="helpdesk.css">
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <div class="logo">
+                <h1>NamWater Asset Management</h1>
+            </div>
+            <nav>
+                <a href="dashboard_updated.html">Dashboard</a>
+                <a href="scan.html">Scan Assets</a>
+                <a href="add-asset.html">Add Asset</a>
+                <a href="user-management.html">User Management</a>
+                <a href="reports.html">Reports</a>
+                <a href="helpdesk.html">Help Desk</a>
+                <button id="logoutBtn" class="btn btn-danger ml-auto">Logout</button>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <div class="container">
+            <h2>IT Helpdesk Management</h2>
+
+            <!-- Quick Stats -->
+            <div class="dashboard-card">
+                <h3>Helpdesk Statistics</h3>
+                <div id="helpdeskStats">
+                    <p>Loading statistics...</p>
+                </div>
+            </div>
+
+            <!-- Open Tickets -->
+            <div class="dashboard-card">
+                <h3>Open Helpdesk Tickets</h3>
+                <div id="openTickets">
+                    <p>Loading tickets...</p>
+                </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="dashboard-card">
+                <h3>Recent Activity</h3>
+                <div id="recentActivity">
+                    <p>Loading recent activity...</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="app_updated.ts"></script>
+    <script>
+        // Check if user can access IT helpdesk
+        if (!app.canAccessITHelpdesk()) {
+            document.body.innerHTML = '<div class="container"><h2>Access Denied</h2><p>You do not have permission to access this page.</p><a href="dashboard_updated.html">Return to Dashboard</a></div>';
+        }
+
+        // Load helpdesk data
+        async function loadHelpdeskData() {
+            try {
+                // Load open tickets assigned to IT users
+                const response = await fetch('/api/notifications/it-helpdesk');
+                if (response.ok) {
+                    const tickets = await response.json();
+                    displayOpenTickets(tickets);
+                    updateStats(tickets);
+                } else {
+                    document.getElementById('openTickets').innerHTML = '<p>Failed to load tickets</p>';
+                }
+            } catch (error) {
+                console.error('Error loading helpdesk data:', error);
+                document.getElementById('openTickets').innerHTML = '<p>Error loading tickets</p>';
+            }
+        }
+
+        function updateStats(tickets) {
+            const totalOpen = tickets.length;
+            const urgentTickets = tickets.filter(t => t.priority === 'urgent').length;
+            const todayTickets = tickets.filter(t => {
+                const today = new Date().toDateString();
+                return new Date(t.created_at).toDateString() === today;
+            }).length;
+
+            const statsHTML = `
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <h4>Open Tickets</h4>
+                        <p class="stat-number">${totalOpen}</p>
+                    </div>
+                    <div class="stat-item">
+                        <h4>Urgent Tickets</h4>
+                        <p class="stat-number">${urgentTickets}</p>
+                    </div>
+                    <div class="stat-item">
+                        <h4>Today's Tickets</h4>
+                        <p class="stat-number">${todayTickets}</p>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('helpdeskStats').innerHTML = statsHTML;
+        }
+
+        function displayOpenTickets(tickets) {
+            if (tickets.length === 0) {
+                document.getElementById('openTickets').innerHTML = '<p>No open tickets found</p>';
+                return;
+            }
+
+            const tableHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Ticket #</th>
+                            <th>Subject</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                            <th>Created By</th>
+                            <th>Created</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${tickets.map(ticket => `
+                            <tr>
+                                <td>${ticket.ticket_number}</td>
+                                <td>${ticket.subject}</td>
+                                <td><span class="badge ${getPriorityClass(ticket.priority)}">${ticket.priority}</span></td>
+                                <td><span class="badge ${getStatusClass(ticket.status)}">${ticket.status}</span></td>
+                                <td>${ticket.firstname} ${ticket.surname}</td>
+                                <td>${new Date(ticket.created_at).toLocaleDateString()}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-primary" onclick="viewTicket(${ticket.id})">View</button>
+                                    <button class="btn btn-sm btn-success" onclick="updateTicketStatus(${ticket.id}, 'in_progress')">Start</button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+
+            document.getElementById('openTickets').innerHTML = tableHTML;
+        }
+
+        function getPriorityClass(priority) {
+            switch (priority) {
+                case 'urgent': return 'danger';
+                case 'high': return 'warning';
+                case 'medium': return 'info';
+                case 'low': return 'secondary';
+                default: return 'secondary';
+            }
+        }
+
+        function getStatusClass(status) {
+            switch (status) {
+                case 'open': return 'warning';
+                case 'in_progress': return 'info';
+                case 'waiting_for_user': return 'secondary';
+                case 'resolved': return 'success';
+                case 'closed': return 'secondary';
+                default: return 'secondary';
+            }
+        }
+
+        // View ticket details
+        async function viewTicket(ticketId) {
+            // For now, just show a notification
+            app.showNotification('Ticket details view coming soon', 'info');
+        }
+
+        // Update ticket status
+        async function updateTicketStatus(ticketId, newStatus) {
+            try {
+                const response = await fetch(`/api/helpdesk/tickets/${ticketId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: newStatus })
+                });
+
+                if (response.ok) {
+                    app.showNotification('Ticket status updated successfully!', 'success');
+                    loadHelpdeskData();
+                } else {
+                    const error = await response.json();
+                    app.showNotification(`Failed to update ticket: ${error.error}`, 'error');
+                }
+            } catch (error) {
+                console.error('Error updating ticket:', error);
+                app.showNotification('Failed to update ticket. Please try again.', 'error');
+            }
+        }
+
+        // Load recent activity (placeholder for now)
+        function loadRecentActivity() {
+            const activityHTML = `
+                <ul class="activity-list">
+                    <li><strong>System:</strong> Helpdesk system initialized</li>
+                    <li><strong>System:</strong> IT admin access granted to tjivikua and veronika</li>
+                    <li><strong>System:</strong> User management system activated</li>
+                </ul>
+            `;
+
+            document.getElementById('recentActivity').innerHTML = activityHTML;
+        }
+
+        // Load data on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            loadHelpdeskData();
+            loadRecentActivity();
+        });
+    </script>
+</body>
+</html>

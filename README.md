@@ -1,11 +1,16 @@
 # SAP Error/Change Request Form - NAMWATER
 
+<<<<<<< HEAD
 A modern, digital implementation of the SAP Error/Change Request Form for NAMWATER. This web-based form replaces the traditional paper form with an interactive, feature-rich digital version.
+=======
+A modern, responsive web application for managing company assets and IT help desk operations, built with HTML, CSS, and JavaScript. This application allows users to track assets, manage check-ins and check-outs, generate reports, manage user accounts, and handle entrance/exit logging for company and personal PCs.
+>>>>>>> 1e157f338f919ac51163a80a9a64bc6b64ea981f
 
 ![Form Preview](https://img.shields.io/badge/Status-Production%20Ready-brightgreen)
 ![Version](https://img.shields.io/badge/Version-1.0.0-blue)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
+<<<<<<< HEAD
 ## 🌟 Features
 
 ### ✨ Core Functionality
@@ -31,6 +36,68 @@ A modern, digital implementation of the SAP Error/Change Request Form for NAMWAT
 - **PDF Export**: Generate professional PDF documents with all form data and signatures
 - **Data Persistence**: Resume work on partially completed forms
 - **Form Reset**: Safe form clearing with confirmation prompts
+=======
+### 🔐 User Management
+- Pre-provisioned authentication (no self-registration)
+- Role-based access control (Admin, Officer, Viewer)
+- User profile management
+- Password change (self-service)
+- **Special accounts:**  
+  - louwS@namwater.com.na / ICT12345678 (Admin, Shadie)  
+  - tjivikuaM@namwater.com.na / ICT87654321 (Admin, Tjivikua)  
+  - shihepoV@namwater.com.na / ICT87654321 (Admin, Veronika)  
+  - AssetmanagementAD / NamwaterassetM@654321 (Admin)  
+  - officer1@namwater.com.na / Officer@ICT54321 (Officer)  
+  - officer2@namwater.com.na / Officer@ICT01234 (Officer)
+
+### 📦 Asset Management
+- Add, view, and manage company assets
+- Asset categorization (Laptop, Desktop, Monitor, Printer, Phone, Tablet, Car, Mouse, Servers, Switches, Dockstation, TP-Link, Bags, etc.)
+- Asset status tracking (Available, Checked Out, Issued, Loaned)
+- Asset assignment to users (with AD search UI)
+- **Purchase Date** field (replaces Purchase Order Number)
+
+### 📊 Scanning System & Entrance Register
+- Check-in and check-out functionality for assets
+- Real-time asset status updates
+- Location tracking
+- Transaction history
+- Scanner-friendly input (Enter submits)
+- **Entrance Scan:**  
+  - Officers log in and see only the scan UI  
+  - Scan company or personal PCs at building entrance/exit  
+  - For company PCs: scan asset number, auto-pull employee and asset info  
+  - For personal PCs: manual entry of employee name and laptop brand/type  
+  - Check In/Out with automatic date-time logging  
+  - Daily, weekly, monthly, yearly, and all-time reports  
+  - Export logs to CSV  
+  - Veronika and AssetmanagementAD see scan as a Quick Action on their dashboard
+
+### 📈 Reporting & Analytics
+- Asset summary reports
+- Transaction reports with date filtering
+- User activity reports
+- Asset status reports
+- Individual user and individual asset reports
+- System logs
+- **Entrance logs reports** (by period, group, or single item)
+- Help Desk reports
+- Export functionality (CSV)
+
+### 📨 Help Desk & Ticketing
+- Ticketing system for IT requests and problems
+- Users send emails to HelpDeskIT@namwater.com.na, which appear as tickets
+- Tickets have columns: ticket number, status, assignee, etc.
+- Shadie assigns tickets to responsible IT staff
+- IT staff respond to tickets, and responses are sent to the original sender with the ticket number
+- Communication and status tracking for each ticket
+
+### 🎨 Modern UI/UX
+- Responsive design for all devices
+- Modern gradient design
+- Interactive elements and animations
+- Clean, professional interface
+>>>>>>> 1e157f338f919ac51163a80a9a64bc6b64ea981f
 
 ### 🔧 Technical Features
 - **No Dependencies**: Pure HTML, CSS, and JavaScript (except for PDF generation and signatures)
@@ -77,17 +144,48 @@ A modern, digital implementation of the SAP Error/Change Request Form for NAMWAT
 2. Open `sap-change-request-form.html` in your web browser
 3. Start using the form immediately
 
+<<<<<<< HEAD
 #### Option 2: Development Setup
 ```bash
 # Clone the repository
 git clone https://github.com/your-org/sap-change-request-form.git
 cd sap-change-request-form
+=======
+### First Time Setup
+1. Login with one of the provisioned accounts:
+   - louwS@namwater.com.na / ICT12345678
+   - tjivikuaM@namwater.com.na / ICT87654321
+   - shihepoV@namwater.com.na / ICT87654321
+   - AssetmanagementAD / NamwaterassetM@654321
+   - officer1@namwater.com.na / Officer@ICT54321
+   - officer2@namwater.com.na / Officer@ICT01234
+2. Add some assets to the system (admins only)
+3. Start tracking asset check-ins and check-outs
+4. Officers use the scan interface for entrance/exit logging
+>>>>>>> 1e157f338f919ac51163a80a9a64bc6b64ea981f
 
 # Install dependencies (optional, for development tools)
 npm install
 
+<<<<<<< HEAD
 # Start development server
 npm run dev
+=======
+```
+asset-management-system/
+├── index.html              # Home page
+├── login.html              # Login page
+├── dashboard.html          # Main dashboard
+├── scan.html               # Entrance scan page (officers only, quick action for Veronika/AssetmanagementAD)
+├── add-asset.html          # Add new assets
+├── issue-asset.html        # Issue asset to user
+├── loan-return.html        # Loan and return assets
+├── reports.html            # Reports and analytics (including entrance logs)
+├── users.html              # User management (legacy)
+├── styles.css              # Main stylesheet
+├── app.js                  # Main JavaScript application
+└── README.md               # This file
+>>>>>>> 1e157f338f919ac51163a80a9a64bc6b64ea981f
 ```
 
 ### Quick Start
@@ -100,6 +198,7 @@ npm run dev
 
 ## 📖 Usage Guide
 
+<<<<<<< HEAD
 ### Filling Out the Form
 1. **Start with Request Information**: Enter originator details and describe the error/change
 2. **Complete Problem Classification**: Select affected modules and classification level
@@ -107,6 +206,23 @@ npm run dev
 4. **Implementation Phase**: Technical team fills out change details and implementation
 5. **Testing & Acceptance**: Originator tests and accepts the changes
 6. **Final Transport**: Transport team executes and confirms deployment
+=======
+### For Administrators (Shadie, Tjivikua, Veronika, AssetmanagementAD)
+1. **User Management**: Add, edit, and manage user accounts
+2. **Asset Management**: Add new assets and assign them to users
+3. **Reports**: Generate comprehensive reports on system usage
+4. **System Monitoring**: Track all transactions and user activity
+5. **Help Desk**: Assign and manage IT tickets
+
+### For Officers (Entrance)
+1. **Login**: Use your officer credentials
+2. **Scan UI**: Scan company or personal PCs at entrance/exit
+3. **Check In/Out**: Record and verify asset movement
+4. **View/Export Logs**: Generate and export entrance logs as needed
+
+### For Veronika & AssetmanagementAD
+- See "Entrance Scan" as a Quick Action on the dashboard for easy access
+>>>>>>> 1e157f338f919ac51163a80a9a64bc6b64ea981f
 
 ### Using Digital Signatures
 1. Click in any signature area
@@ -122,6 +238,7 @@ npm run dev
 
 ## 🛠️ Development
 
+<<<<<<< HEAD
 ### File Structure
 ```
 Management-System/
@@ -132,6 +249,28 @@ Management-System/
 ├── README.md                      # This file
 ├── logo.png                       # NAMWATER logo
 └── atushelogo.png                # Additional logo
+=======
+- Password hashing (Base64 encoding for demo purposes)
+- Session management
+- Input validation
+- XSS protection through proper HTML escaping
+- Role-based access control for all sensitive actions
+
+## Browser Compatibility
+
+- Chrome 60+
+- Firefox 55+
+- Safari 12+
+- Edge 79+
+
+## Customization
+
+### Adding New Asset Types
+Edit the asset type options in `add-asset.html`, `issue-asset.html`, and `reports.html`:
+
+```html
+<option value="new-type">New Asset Type</option>
+>>>>>>> 1e157f338f919ac51163a80a9a64bc6b64ea981f
 ```
 
 ### Key Technologies
@@ -251,6 +390,12 @@ For support and questions:
 
 ---
 
+<<<<<<< HEAD
 **Made with ❤️ for NAMWATER**
 
 *This digital form replaces the traditional paper-based SAP Error/Change Request process, providing a modern, efficient, and user-friendly experience while maintaining all the functionality and compliance of the original form.*
+=======
+**Note**: This is a demonstration application. For production use, consider implementing proper security measures, database storage, and server-side validation."# Management-System"
+"# Asset-Management-system" 
+"# Asset-Management-system" 
+>>>>>>> 1e157f338f919ac51163a80a9a64bc6b64ea981f
