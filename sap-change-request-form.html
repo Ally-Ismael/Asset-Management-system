@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAP Error/Change Request Form - NAMWATER</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/signature_pad/1.5.3/signature_pad.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header class="form-header">
+            <div class="logo-section">
+                <img src="logo.png" alt="NAMWATER Logo" class="logo">
+                <h1>NAMWATER</h1>
+            </div>
+            <div class="form-title">
+                <h2>SAP ERROR/CHANGE REQUEST FORM</h2>
+            </div>
+        </header>
+
+        <form id="sapChangeRequestForm" class="sap-form">
+            <!-- Request Information Section -->
+            <section class="form-section">
+                <h3>Request Information</h3>
+                <div class="row">
+                    <div class="field-group">
+                        <label for="originatorName">Originator Name:</label>
+                        <input type="text" id="originatorName" name="originatorName" required>
+                    </div>
+                    <div class="field-group">
+                        <label for="requestNumber">Request #:</label>
+                        <input type="text" id="requestNumber" name="requestNumber" required>
+                    </div>
+                    <div class="field-group">
+                        <label for="requestDate">Date:</label>
+                        <input type="date" id="requestDate" name="requestDate" required>
+                    </div>
+                </div>
+
+                <div class="field-group full-width">
+                    <label for="errorDescription">Description of the Error/Change:</label>
+                    <textarea id="errorDescription" name="errorDescription" rows="4" required></textarea>
+                </div>
+
+                <div class="field-group full-width">
+                    <label for="changeMotivation">Motivation of change: (only to be completed if a change is being requested)</label>
+                    <textarea id="changeMotivation" name="changeMotivation" rows="3"></textarea>
+                </div>
+            </section>
+
+            <!-- Problem Classification Section -->
+            <section class="form-section">
+                <div class="row">
+                    <div class="field-group">
+                        <label for="modulesAffected">Modules Affected:</label>
+                        <input type="text" id="modulesAffected" name="modulesAffected">
+                    </div>
+                    <div class="field-group">
+                        <label for="problemClassification">Problem Classification:</label>
+                        <select id="problemClassification" name="problemClassification">
+                            <option value="">Select Classification</option>
+                            <option value="Critical">Critical</option>
+                            <option value="High">High</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Low">Low</option>
+                            <option value="Enhancement">Enhancement</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="field-group">
+                        <label for="requestBy">Error/Change Request by:</label>
+                        <input type="text" id="requestBy" name="requestBy" required>
+                    </div>
+                    <div class="field-group">
+                        <label for="requestByDate">Date:</label>
+                        <input type="date" id="requestByDate" name="requestByDate" required>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="field-group">
+                        <label for="supervisorSignature">Supervisor/Manager's Signature:</label>
+                        <div class="signature-container">
+                            <canvas id="supervisorSignatureCanvas" class="signature-pad"></canvas>
+                            <button type="button" class="clear-signature" data-canvas="supervisorSignatureCanvas">Clear</button>
+                        </div>
+                    </div>
+                    <div class="field-group">
+                        <label for="supervisorDate">Date:</label>
+                        <input type="date" id="supervisorDate" name="supervisorDate">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Change Implementation Section -->
+            <section class="form-section">
+                <h3>Change Implementation</h3>
+                <div class="field-group full-width">
+                    <label for="changeDescriptionPlan">Change Description Plan:</label>
+                    <textarea id="changeDescriptionPlan" name="changeDescriptionPlan" rows="4"></textarea>
+                </div>
+
+                <div class="row">
+                    <div class="field-group">
+                        <label for="changeDoneBy">Change Done by:</label>
+                        <input type="text" id="changeDoneBy" name="changeDoneBy">
+                    </div>
+                    <div class="field-group">
+                        <label for="changeDoneDate">Date:</label>
+                        <input type="date" id="changeDoneDate" name="changeDoneDate">
+                    </div>
+                </div>
+
+                <div class="field-group full-width">
+                    <label for="originatorTesting">Originator Testing/Acceptance/Comments:</label>
+                    <textarea id="originatorTesting" name="originatorTesting" rows="4"></textarea>
+                </div>
+
+                <div class="row">
+                    <div class="field-group">
+                        <label for="originatorAcceptanceSignature">Originator Acceptance Signature:</label>
+                        <div class="signature-container">
+                            <canvas id="originatorAcceptanceCanvas" class="signature-pad"></canvas>
+                            <button type="button" class="clear-signature" data-canvas="originatorAcceptanceCanvas">Clear</button>
+                        </div>
+                    </div>
+                    <div class="field-group">
+                        <label for="originatorAcceptanceDate">Date:</label>
+                        <input type="date" id="originatorAcceptanceDate" name="originatorAcceptanceDate">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Transport Section -->
+            <section class="form-section">
+                <h3>Transport Information</h3>
+                <div class="field-group full-width">
+                    <label for="transportRequest">Transport Request:</label>
+                    <input type="text" id="transportRequest" name="transportRequest">
+                </div>
+
+                <div class="row">
+                    <div class="field-group">
+                        <label for="transportedBy">Transported by:</label>
+                        <input type="text" id="transportedBy" name="transportedBy">
+                    </div>
+                    <div class="field-group">
+                        <label for="transportedDate">Date:</label>
+                        <input type="date" id="transportedDate" name="transportedDate">
+                    </div>
+                </div>
+
+                <div class="field-group full-width">
+                    <label for="originatorFinalAcceptance">Originator Final Acceptance:</label>
+                    <textarea id="originatorFinalAcceptance" name="originatorFinalAcceptance" rows="3"></textarea>
+                </div>
+
+                <div class="row">
+                    <div class="field-group">
+                        <label for="finalAcceptanceSignature">Originator Final Acceptance Signature:</label>
+                        <div class="signature-container">
+                            <canvas id="finalAcceptanceCanvas" class="signature-pad"></canvas>
+                            <button type="button" class="clear-signature" data-canvas="finalAcceptanceCanvas">Clear</button>
+                        </div>
+                    </div>
+                    <div class="field-group">
+                        <label for="finalAcceptanceDate">Date:</label>
+                        <input type="date" id="finalAcceptanceDate" name="finalAcceptanceDate">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Form Actions -->
+            <div class="form-actions">
+                <button type="button" id="saveForm" class="btn btn-secondary">Save Draft</button>
+                <button type="button" id="exportPDF" class="btn btn-primary">Export to PDF</button>
+                <button type="submit" class="btn btn-success">Submit Request</button>
+                <button type="reset" class="btn btn-danger">Reset Form</button>
+            </div>
+        </form>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

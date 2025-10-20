@@ -1,0 +1,55 @@
+{
+  "name": "sap-change-request-form",
+  "version": "1.0.0",
+  "description": "Digital SAP Error/Change Request Form for NAMWATER",
+  "main": "sap-change-request-form.html",
+  "scripts": {
+    "start": "live-server --host=localhost --port=3000 --open=sap-change-request-form.html",
+    "dev": "live-server --host=localhost --port=3000 --open=sap-change-request-form.html --watch=.",
+    "build": "echo 'No build process required - static HTML/CSS/JS files'",
+    "serve": "python -m http.server 8000",
+    "validate": "html5validator --root . --also-check-css",
+    "format": "prettier --write \"**/*.{html,css,js,json,md}\""
+  },
+  "keywords": [
+    "sap",
+    "change-request",
+    "form",
+    "digital",
+    "namwater",
+    "workflow",
+    "signatures"
+  ],
+  "author": "Management System Team",
+  "license": "MIT",
+  "devDependencies": {
+    "live-server": "^1.2.2",
+    "prettier": "^3.0.0",
+    "html5validator": "^0.4.2"
+  },
+  "dependencies": {
+    "jspdf": "^2.5.1",
+    "signature_pad": "^4.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/your-org/sap-change-request-form.git"
+  },
+  "bugs": {
+    "url": "https://github.com/your-org/sap-change-request-form/issues"
+  },
+  "homepage": "https://github.com/your-org/sap-change-request-form#readme",
+  "engines": {
+    "node": ">=14.0.0",
+    "npm": ">=6.0.0"
+  },
+  "browserslist": [
+    "> 1%",
+    "last 2 versions",
+    "not dead"
+  ],
+  "config": {
+    "port": 3000,
+    "host": "localhost"
+  }
+}
