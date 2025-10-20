@@ -6,7 +6,8 @@ class AssetManagementSystem {
         this.assets = [];
         this.transactions = [];
         this.logs = [];
-        this.currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+        this.currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+        this.apiBase = 'http://localhost:3000/api';
 
         this.init();
     }
@@ -14,7 +15,9 @@ class AssetManagementSystem {
     init() {
         this.setupEventListeners();
         this.checkAuthStatus();
+        this.restrictOfficerAccess();
         this.loadDashboardData();
+        this.loadUsersForSearch(); // Load users for AD search functionality
     }
 
     setupEventListeners() {
@@ -29,7 +32,7 @@ class AssetManagementSystem {
     handleNavigation() {
         const currentPage = window.location.pathname.split('/').pop() || 'index.html';
         const navLinks = document.querySelectorAll('.nav-link');
-        
+
         navLinks.forEach(link => {
             link.classList.remove('active');
             if (link.getAttribute('href') === currentPage) {
@@ -90,96 +93,101 @@ class AssetManagementSystem {
 
     // User Management
     ensureSeedUsers() {
-        const hasSeedFlag = localStorage.getItem('seededDefaultUsers');
-        if (this.users.length === 0 || !hasSeedFlag) {
-            const defaultUsers = [
-                {
-                    id: 1,
-                    username: 'louwS@namwater.com.na',
-                    password: this.hashPassword('ICT12345678'),
-                    firstname: 'Shadie',
-                    surname: 'Louw',
-                    email: 'louwS@namwater.com.na',
-                    role: 'admin',
-                    createdAt: new Date().toISOString()
-                },
-                {
-                    id: 2,
-                    username: 'tjivikuaM@namwater.com.na',
-                    password: this.hashPassword('ICT87654321'),
-                    firstname: 'Tjivikua',
-                    surname: 'Mc-Claude',
-                    email: 'tjivikuaM@namwater.com.na',
-                    role: 'admin',
-                    createdAt: new Date().toISOString()
-                },
-                {
-                    id: 3,
-                    username: 'AssetmanagementAD',
-                    password: this.hashPassword('NamwaterassetM@654321'),
-                    firstname: 'Asset',
-                    surname: 'Management',
-                    email: 'assetmanagement@namwater.com.na',
-                    role: 'admin',
-                    createdAt: new Date().toISOString()
-                },
-                {
-                    id: 4,
-                    username: 'shihepoV@namwater.com.na',
-                    password: this.hashPassword('ICT87654321'),
-                    firstname: 'Veronika',
-                    surname: 'Shihepo',
-                    email: 'shihepoV@namwater.com.na',
-                    role: 'admin',
-                    createdAt: new Date().toISOString()
-                }
-            ];
+        // Since we're using API, seed users should be handled by the backend
+        // This method is kept for compatibility but doesn't do localStorage operations
+        console.log('User seeding should be handled by the backend API');
+    }
 
-            // Preserve any existing users that match allowed usernames, otherwise reset to defaults
-            const allowedUsernames = new Set(defaultUsers.map(u => u.username));
-            const existingAllowed = this.users.filter(u => allowedUsernames.has(u.username));
-            if (existingAllowed.length > 0) {
-                // Merge: keep existing passwords but ensure names/emails/roles exist
-                const merged = defaultUsers.map(def => {
-                    const existing = existingAllowed.find(u => u.username === def.username);
-                    return existing ? { ...def, ...existing } : def;
-                });
-                this.users = merged;
+    // Load users for AD search
+    async loadUsersForSearch() {
+        try {
+            const response = await fetch(`${this.apiBase}/users`);
+            if (response.ok) {
+                this.users = await response.json();
+                console.log('Users loaded for AD search:', this.users.length);
             } else {
-                this.users = defaultUsers;
+                console.error('Failed to load users for search');
             }
-            this.saveUsers();
-            localStorage.setItem('seededDefaultUsers', 'true');
+        } catch (error) {
+            console.error('Error loading users:', error);
+        }
+    }
+
+    // Active Directory Search Function
+    searchActiveDirectory(query, targetInputId, resultsContainerId) {
+        if (!query || query.length < 2) {
+            const resultsContainer = document.getElementById(resultsContainerId);
+            if (resultsContainer) resultsContainer.innerHTML = '';
+            return;
         }
 
-        // Add default officers
-        const officers = [
-            {
-                id: 1001,
-                username: 'officer1@namwater.com.na',
-                password: this.hashPassword('Officer@ICT54321'),
-                role: 'officer',
-                name: 'Entrance Officer 1'
-            },
-            {
-                id: 1002,
-                username: 'officer2@namwater.com.na',
-                password: this.hashPassword('Officer@ICT01234'),
-                role: 'officer',
-                name: 'Entrance Officer 2'
-            }
-        ];
-        officers.forEach(officer => {
-            if (!this.users.find(u => u.username === officer.username)) {
-                this.users.push(officer);
-            }
+        const searchLower = query.toLowerCase();
+        const filtered = this.users.filter(user => {
+            const fullName = `${user.firstname || ''} ${user.surname || ''}`.toLowerCase();
+            const username = (user.username || '').toLowerCase();
+            const email = (user.email || '').toLowerCase();
+            return fullName.includes(searchLower) || 
+                   username.includes(searchLower) || 
+                   email.includes(searchLower);
         });
-        this.saveUsers();
+
+        const resultsContainer = document.getElementById(resultsContainerId);
+        if (!resultsContainer) return;
+
+        if (filtered.length === 0) {
+            resultsContainer.innerHTML = '<div class="ad-search-item">No users found</div>';
+            return;
+        }
+
+        const resultsHTML = filtered.slice(0, 10).map(user => {
+            const displayName = `${user.firstname || ''} ${user.surname || ''}`.trim() || user.username;
+            const userInfo = user.email ? `${displayName} (${user.email})` : displayName;
+            return `<div class="ad-search-item" onclick="app.selectUser('${user.id}', '${displayName}', '${targetInputId}', '${resultsContainerId}')">
+                ${userInfo}
+            </div>`;
+        }).join('');
+
+        resultsContainer.innerHTML = resultsHTML;
+    }
+
+    // Select user from AD search results
+    selectUser(userId, displayName, targetInputId, resultsContainerId) {
+        const targetInput = document.getElementById(targetInputId);
+        if (targetInput) {
+            targetInput.value = userId;
+            // Also update a display field if it exists (for showing name instead of ID)
+            const displayField = document.getElementById(targetInputId + '_display');
+            if (displayField) {
+                displayField.value = displayName;
+            }
+        }
+
+        const resultsContainer = document.getElementById(resultsContainerId);
+        if (resultsContainer) {
+            resultsContainer.innerHTML = '';
+        }
     }
 
     // Help Desk Access Control
     canAccessHelpDesk() {
-        return this.currentUser && this.currentUser.username === 'louwS@namwater.com.na';
+        return this.currentUser !== null && this.currentUser.role !== 'officer';
+    }
+
+    canManageUsers() {
+        if (!this.currentUser) return false;
+        const allowedUsernames = ['tjivikuaM@namwater.com.na', 'shihepoV@namwater.com.na', 'AssetmanagementAD'];
+        return allowedUsernames.includes(this.currentUser.username) || this.currentUser.role === 'admin';
+    }
+
+    // Restrict officers to scan only
+    restrictOfficerAccess() {
+        if (this.currentUser && this.currentUser.role === 'officer') {
+            const allowedPages = ['scan.html', 'login.html', 'index.html'];
+            const currentPage = window.location.pathname.split('/').pop() || 'index.html';
+            if (!allowedPages.includes(currentPage)) {
+                window.location.href = 'scan.html';
+            }
+        }
     }
 
     async handleLogin(e) {
@@ -190,37 +198,65 @@ class AssetManagementSystem {
         const password = formData.get('password');
 
         try {
-            const response = await fetch('/api/login', {
+            const response = await fetch(`${this.apiBase}/login`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ username, password })
             });
 
-            if (response.ok) {
-                const user = await response.json();
-                this.currentUser = user;
-                localStorage.setItem('currentUser', JSON.stringify(user));
-                this.showNotification('Login successful!', 'success');
-                this.addLog('login', `User ${user.username} logged in`);
-                setTimeout(() => {
-                    window.location.href = 'dashboard.html';
-                }, 1000);
-            } else {
-                this.showNotification('Invalid username or password', 'error');
+            const user = await response.json();
+
+            if (!response.ok) {
+                this.showNotification(user.error || 'Login failed', 'error');
+                return;
             }
+
+            // Login successful
+            this.currentUser = user;
+            localStorage.setItem('currentUser', JSON.stringify(user));
+            this.showNotification('Login successful!', 'success');
+
+            // Add log entry
+            await this.addLog('login', `User ${user.username} logged in`);
+
+            // Redirect based on role and set welcome message
+            setTimeout(() => {
+                // Set welcome message with user's name
+                const welcomeName = document.getElementById('welcomeName');
+                if (welcomeName) {
+                    const displayName = user.firstname || user.surname ? `${user.firstname || ''} ${user.surname || ''}`.trim() : user.username;
+                    welcomeName.textContent = displayName;
+                }
+
+                // Show or hide IT Helpdesk quick action based on role
+                const helpdeskQuickAction = document.getElementById('helpdesk-quick-action');
+                if (helpdeskQuickAction) {
+                    if (user.role !== 'officer') {
+                        helpdeskQuickAction.style.display = 'inline-block';
+                    } else {
+                        helpdeskQuickAction.style.display = 'none';
+                    }
+                }
+
+                // Show User Management section for all users except officers
+                const userManagementSection = document.getElementById('userManagementSection');
+                if (userManagementSection) {
+                    if (user.role !== 'officer') {
+                        userManagementSection.style.display = 'block';
+                    } else {
+                        userManagementSection.style.display = 'none';
+                    }
+                }
+
+                if (user.role === 'officer') {
+                    window.location.href = 'scan.html';
+                } else {
+                    window.location.href = 'dashboard_updated.html';
+                }
+            }, 1000);
         } catch (error) {
             console.error('Login error:', error);
-            this.showNotification('Login failed. Please try again.', 'error');
-        }
-
-        // After successful login:
-        if (this.currentUser &&
-            (this.currentUser.username === 'officer1@namwater.com.na' ||
-             this.currentUser.username === 'officer2@namwater.com.na')) {
-            window.location.href = 'scan.html';
-            return;
+            this.showNotification('Login failed', 'error');
         }
     }
 
@@ -255,33 +291,32 @@ class AssetManagementSystem {
             description: formData.get('description'),
             status: 'available',
             location: formData.get('location'),
-            purchase_date: formData.get('purchaseDate'),
+            purchase_date: formData.get('orderNumber') || null,  // Using purchase_date field for order number
             serial_number: formData.get('serialNumber') || '',
             module_or_mac: formData.get('moduleOrMac') || '',
-            created_by: this.currentUser?.id
+            created_by: this.currentUser?.id,
+            created_at: new Date().toISOString()
         };
 
         try {
-            const response = await fetch('/api/assets', {
+            const response = await fetch(`${this.apiBase}/assets`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(assetData)
             });
 
-            if (response.ok) {
-                const newAsset = await response.json();
-                this.showNotification('Asset added successfully!', 'success');
-                e.target.reset();
-                this.loadDashboardData();
-            } else {
+            if (!response.ok) {
                 const error = await response.json();
-                this.showNotification(`Failed to add asset: ${error.error}`, 'error');
+                this.showNotification(error.error || 'Failed to add asset', 'error');
+                return;
             }
+
+            this.showNotification('Asset added successfully!', 'success');
+            e.target.reset();
+            this.loadDashboardData();
         } catch (error) {
-            console.error('Add asset error:', error);
-            this.showNotification('Failed to add asset. Please try again.', 'error');
+            console.error('Error adding asset:', error);
+            this.showNotification('Failed to add asset', 'error');
         }
     }
 
@@ -293,33 +328,41 @@ class AssetManagementSystem {
         const action = formData.get('action');
 
         try {
-            // First, fetch the asset from the database
-            const assetResponse = await fetch(`/api/assets/search/${assetNumber}`);
-            if (!assetResponse.ok) {
+            // Fetch assets from API
+            const assetsResponse = await fetch(`${this.apiBase}/assets`);
+            if (!assetsResponse.ok) {
+                this.showNotification('Failed to load assets', 'error');
+                return;
+            }
+            this.assets = await assetsResponse.json();
+
+            // Find asset
+            const asset = this.assets.find(a => a.asset_number === assetNumber);
+            if (!asset) {
                 this.showNotification('Asset not found', 'error');
                 return;
             }
-            const asset = await assetResponse.json();
 
             const transaction = {
-                assetId: asset.id,
-                assetNumber: asset.asset_number,
+                asset_id: asset.id,
+                asset_number: asset.asset_number,
                 action: action,
-                userId: this.currentUser?.id,
-                userName: this.currentUser?.username,
+                user_id: this.currentUser?.id,
+                user_name: this.currentUser?.username || 'system',
                 timestamp: new Date().toISOString(),
-                location: formData.get('location') || 'Main Office'
+                location: formData.get('location') || 'Main Office',
+                meta: { condition: 'Good' }
             };
 
-            // Create transaction in database
-            const transactionResponse = await fetch('/api/transactions', {
+            // Add transaction via API
+            const transactionResponse = await fetch(`${this.apiBase}/transactions`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(transaction)
             });
-
             if (!transactionResponse.ok) {
-                this.showNotification('Failed to record transaction', 'error');
+                const error = await transactionResponse.json();
+                this.showNotification(error.error || 'Failed to record transaction', 'error');
                 return;
             }
 
@@ -344,18 +387,15 @@ class AssetManagementSystem {
                 assignedTo = null;
             }
 
-            // Update asset status in database
-            const updateResponse = await fetch(`/api/assets/${asset.id}`, {
+            // Update asset via API
+            const updateResponse = await fetch(`${this.apiBase}/assets/${asset.id}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    status: newStatus,
-                    assigned_to: assignedTo
-                })
+                body: JSON.stringify({ status: newStatus, assigned_to: assignedTo })
             });
-
             if (!updateResponse.ok) {
-                this.showNotification('Failed to update asset status', 'error');
+                const error = await updateResponse.json();
+                this.showNotification(error.error || 'Failed to update asset status', 'error');
                 return;
             }
 
@@ -384,37 +424,23 @@ class AssetManagementSystem {
             this.showNotification(`Asset ${actionMessage} successfully!`, 'success');
             e.target.reset();
             this.loadDashboardData();
-
         } catch (error) {
-            console.error('Asset scan error:', error);
-            this.showNotification('Failed to process asset scan. Please try again.', 'error');
+            console.error('Error scanning asset:', error);
+            this.showNotification('Failed to scan asset', 'error');
         }
     }
 
-    // Data Management
-    saveUsers() {
-        localStorage.setItem('users', JSON.stringify(this.users));
-    }
-
-    saveAssets() {
-        localStorage.setItem('assets', JSON.stringify(this.assets));
-    }
-
-    saveTransactions() {
-        localStorage.setItem('transactions', JSON.stringify(this.transactions));
-    }
-
-    saveLogs() {
-        localStorage.setItem('logs', JSON.stringify(this.logs));
-    }
+    // Data Management - Now handled by API
 
     // Entrance logs storage
     getEntranceLogs() {
         return JSON.parse(localStorage.getItem('entranceLogs') || '[]');
     }
+
     saveEntranceLogs(logs) {
         localStorage.setItem('entranceLogs', JSON.stringify(logs));
     }
+
     handleEntranceScan(assetNumber, isCompanyPC, officer, checkType, manualData = {}) {
         const logs = this.getEntranceLogs();
         let logEntry = {
@@ -436,9 +462,9 @@ class AssetManagementSystem {
         if (isCompanyPC) {
             const asset = this.assets.find(a => a.asset_number === assetNumber);
             if (!asset) {
-                return { error: 'Asset not found in database.' };
+                return { success: false, error: 'Asset not found in database.' };
             }
-            logEntry.employeeName = asset.issuedTo || asset.assignedTo || '';
+            logEntry.employeeName = asset.issuedTo || asset.assigned_to?.toString() || '';
             logEntry.laptopBrand = asset.type || '';
             logEntry.laptopModel = asset.description || '';
             logEntry.serialNumber = asset.serial_number || '';
@@ -458,6 +484,7 @@ class AssetManagementSystem {
         this.saveEntranceLogs(logs);
         return { success: true, log: logEntry };
     }
+
     getEntranceLogsByPeriod(period = 'daily') {
         const logs = this.getEntranceLogs();
         const now = new Date();
@@ -465,8 +492,13 @@ class AssetManagementSystem {
         if (period === 'daily') {
             start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         } else if (period === 'weekly') {
-            const day = now.getDay();
-            start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - day);
+            // Calculate start of week (Sunday)
+            const startOfWeek = new Date(now);
+            const dayOfWeek = Number(now.getDay());
+            const currentDate = Number(now.getDate());
+            startOfWeek.setDate(currentDate - dayOfWeek);
+            startOfWeek.setHours(0, 0, 0, 0);
+            start = startOfWeek;
         } else if (period === 'monthly') {
             start = new Date(now.getFullYear(), now.getMonth(), 1);
         } else if (period === 'yearly') {
@@ -484,56 +516,78 @@ class AssetManagementSystem {
         const dashboard = document.getElementById('dashboard');
         if (!dashboard) return;
 
-        try {
-            // Fetch assets from API
-            const assetsResponse = await fetch('/api/assets');
-            if (assetsResponse.ok) {
-                this.assets = await assetsResponse.json();
-                // Update localStorage for compatibility
-                this.saveAssets();
-            } else {
-                console.error('Failed to fetch assets from API');
-                // Fall back to localStorage if API fails
-                this.assets = JSON.parse(localStorage.getItem('assets')) || [];
-            }
+        // Show UI elements first, regardless of API status
+        this.showDashboardUI();
 
-            // Fetch recent transactions from API
-            const transactionsResponse = await fetch('/api/transactions/recent');
-            if (transactionsResponse.ok) {
-                this.transactions = await transactionsResponse.json();
-                // Update localStorage for compatibility
-                this.saveTransactions();
-            } else {
-                console.error('Failed to fetch transactions from API');
-                // Fall back to localStorage if API fails
-                this.transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+        try {
+            // Load data from API
+            const [assetsResponse, transactionsResponse, statsResponse, ticketsResponse] = await Promise.all([
+                fetch(`${this.apiBase}/assets`),
+                fetch(`${this.apiBase}/transactions/recent?limit=10`),
+                fetch(`${this.apiBase}/reports/dashboard-stats`),
+                fetch(`${this.apiBase}/helpdesk/tickets`)
+            ]);
+
+            this.assets = await assetsResponse.json();
+            this.transactions = await transactionsResponse.json();
+            const stats = await statsResponse.json();
+            const tickets = await ticketsResponse.json();
+
+            this.updateDashboardStats(stats);
+            this.loadRecentTransactions();
+            this.loadAssetList();
+            this.loadDashboardNotifications(tickets);
+
+            // Update welcome message with user name
+            const welcomeName = document.getElementById('welcomeName');
+            if (welcomeName) {
+                const displayName = this.currentUser.firstname || this.currentUser.surname ? `${this.currentUser.firstname || ''} ${this.currentUser.surname || ''}`.trim() : this.currentUser.username;
+                welcomeName.textContent = displayName;
             }
         } catch (error) {
-            console.error('Error fetching data:', error);
-            // Fall back to localStorage if API fails
-            this.assets = JSON.parse(localStorage.getItem('assets')) || [];
-            this.transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+            console.error('Error loading dashboard data:', error);
+            this.showNotification('Failed to load dashboard data', 'error');
         }
+    }
 
-        const stats = this.getDashboardStats();
-        this.updateDashboardStats(stats);
-        this.loadRecentTransactions();
-        this.loadAssetList();
-
-        // Update welcome message with user name
-        const welcomeName = document.getElementById('welcomeName');
-        if (welcomeName) {
-            const displayName = this.currentUser.firstname || this.currentUser.surname ? `${this.currentUser.firstname || ''} ${this.currentUser.surname || ''}`.trim() : this.currentUser.username;
-            welcomeName.textContent = displayName;
-        }
-
-        // Show IT Help Desk quick action only for Shadie Louw
+    showDashboardUI() {
+        // Show IT Help Desk quick action for all users except officers
         const helpdeskQuickAction = document.getElementById('helpdesk-quick-action');
         if (helpdeskQuickAction) {
-            if (this.currentUser.username === 'louwS@namwater.com.na') {
+            if (this.currentUser.role !== 'officer') {
                 helpdeskQuickAction.style.display = 'inline-block';
             } else {
                 helpdeskQuickAction.style.display = 'none';
+            }
+        }
+
+        // Show User Management for all users except officers
+        const userManagementLink = document.querySelector('a[href="user-management.html"]');
+        if (userManagementLink) {
+            if (this.currentUser.role !== 'officer') {
+                userManagementLink.style.display = 'inline-block';
+            } else {
+                userManagementLink.style.display = 'none';
+            }
+        }
+
+        // Show Add User button for all users except officers
+        const addUserBtn = document.getElementById('addUserBtn');
+        if (addUserBtn) {
+            if (this.currentUser.role !== 'officer') {
+                addUserBtn.style.display = 'inline-block';
+            } else {
+                addUserBtn.style.display = 'none';
+            }
+        }
+
+        // Show User Management section for all users except officers
+        const userManagementSection = document.getElementById('userManagementSection');
+        if (userManagementSection) {
+            if (this.currentUser.role !== 'officer') {
+                userManagementSection.style.display = 'block';
+            } else {
+                userManagementSection.style.display = 'none';
             }
         }
     }
@@ -586,7 +640,7 @@ class AssetManagementSystem {
         if (!container) return;
 
         const recentTransactions = this.transactions
-            .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+            .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
             .slice(0, 10);
 
         if (recentTransactions.length === 0) {
@@ -671,6 +725,85 @@ class AssetManagementSystem {
         container.innerHTML = tableHTML;
     }
 
+    loadDashboardNotifications(tickets) {
+        const container = document.getElementById('dashboardNotifications');
+        if (!container) return;
+
+        const notifications = [];
+
+        // Add IT helpdesk tickets as notifications for allowed users
+        if (tickets && Array.isArray(tickets)) {
+            tickets.forEach(ticket => {
+                notifications.push({
+                    type: ticket.priority === 'high' ? 'error' : ticket.priority === 'medium' ? 'warning' : 'info',
+                    message: `Helpdesk Ticket #${ticket.ticket_number}: ${ticket.subject}`,
+                    ticketId: ticket.id
+                });
+            });
+        }
+
+        // Check for overdue loans
+        const now = new Date();
+        this.transactions.forEach(transaction => {
+            if (transaction.action === 'loaned' && transaction.meta?.until) {
+                const dueDate = new Date(transaction.meta.until);
+                if (dueDate < now) {
+                    notifications.push({
+                        type: 'warning',
+                        message: `Asset ${transaction.assetNumber} is overdue for return (due: ${dueDate.toLocaleDateString()})`,
+                        assetNumber: transaction.assetNumber
+                    });
+                }
+            }
+        });
+
+        // Check for assets that have been checked out for more than 7 days
+        this.assets.forEach(asset => {
+            if (asset.status === 'checked_out' || asset.status === 'issued' || asset.status === 'loaned') {
+                const lastTransaction = this.transactions
+                    .filter(t => t.assetNumber === asset.asset_number)
+                    .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())[0];
+
+                if (lastTransaction) {
+                    const daysSince = Math.floor((now - new Date(lastTransaction.timestamp)) / (1000 * 60 * 60 * 24));
+                    if (daysSince > 7) {
+                        notifications.push({
+                            type: 'info',
+                            message: `Asset ${asset.asset_number} has been ${asset.status} for ${daysSince} days`,
+                            assetNumber: asset.asset_number
+                        });
+                    }
+                }
+            }
+        });
+
+        // Check for low asset availability
+        const availableCount = this.assets.filter(a => a.status === 'available').length;
+        const totalCount = this.assets.length;
+        const availabilityRate = totalCount > 0 ? (availableCount / totalCount) * 100 : 0;
+        if (availabilityRate < 20) {
+            notifications.push({
+                type: 'warning',
+                message: `Low asset availability: Only ${availableCount} out of ${totalCount} assets are available (${availabilityRate.toFixed(1)}%)`
+            });
+        }
+
+        if (notifications.length === 0) {
+            container.innerHTML = '<p class="no-notifications">No notifications at this time</p>';
+            return;
+        }
+
+        const notificationsHTML = notifications.map(notification => `
+            <div class="notification-item ${notification.type}">
+                <span class="notification-icon">${notification.type === 'warning' ? '⚠️' : 'ℹ️'}</span>
+                <span class="notification-message">${notification.message}</span>
+                ${notification.assetNumber ? `<button class="btn btn-sm" onclick="app.scanAsset('${notification.assetNumber}')">View Asset</button>` : ''}
+            </div>
+        `).join('');
+
+        container.innerHTML = notificationsHTML;
+    }
+
     // Utility functions
     hashPassword(password) {
         // Simple hash for demo purposes
@@ -687,9 +820,9 @@ class AssetManagementSystem {
         const notification = document.createElement('div');
         notification.className = `notification ${type}`;
         notification.textContent = message;
-        
+
         document.body.appendChild(notification);
-        
+
         setTimeout(() => {
             notification.remove();
         }, 5000);
@@ -706,7 +839,7 @@ class AssetManagementSystem {
             if (dashboard) dashboard.style.display = 'block';
         } else {
             // User is not logged in
-            const dashboardLink = document.querySelector('a[href="dashboard.html"]');
+            const dashboardLink = document.querySelector('a[href="dashboard_updated.html"]');
             if (dashboardLink) dashboardLink.style.display = 'none';
             if (dashboard) dashboard.style.display = 'none';
         }
@@ -718,7 +851,7 @@ class AssetManagementSystem {
         if (assetNumberInput) {
             assetNumberInput.value = assetNumber;
         }
-        
+
         // Navigate to scan page
         window.location.href = 'scan.html';
     }
@@ -742,29 +875,28 @@ class AssetManagementSystem {
         }
 
         try {
-            const response = await fetch(`/api/users/${this.currentUser.id}`, {
+            // Update password via API
+            const response = await fetch(`${this.apiBase}/users/${this.currentUser.id}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    password: this.hashPassword(newPassword)
-                })
+                body: JSON.stringify({ password: this.hashPassword(newPassword) })
             });
 
             if (!response.ok) {
-                this.showNotification('Failed to update password', 'error');
+                const error = await response.json();
+                this.showNotification(error.error || 'Failed to change password', 'error');
                 return;
             }
 
             // Update current user in storage
-            const updatedUser = await response.json();
-            this.currentUser = updatedUser;
+            this.currentUser.password = this.hashPassword(newPassword);
             localStorage.setItem('currentUser', JSON.stringify(this.currentUser));
             await this.addLog('password_change', `User ${this.currentUser.username} changed password`);
             this.showNotification('Password changed successfully', 'success');
             e.target.reset();
         } catch (error) {
-            console.error('Change password error:', error);
-            this.showNotification('Failed to change password. Please try again.', 'error');
+            console.error('Error changing password:', error);
+            this.showNotification('Failed to change password', 'error');
         }
     }
 
@@ -782,49 +914,53 @@ class AssetManagementSystem {
         const issuedAt = formData.get('issuedAt') || new Date().toISOString();
 
         try {
-            // First, fetch the asset from the database
-            const assetResponse = await fetch(`/api/assets/search/${assetNumber}`);
-            if (!assetResponse.ok) {
+            // Fetch assets from API
+            const assetsResponse = await fetch(`${this.apiBase}/assets`);
+            if (!assetsResponse.ok) {
+                this.showNotification('Failed to load assets', 'error');
+                return;
+            }
+            this.assets = await assetsResponse.json();
+
+            // Find asset
+            const asset = this.assets.find(a => a.asset_number === assetNumber);
+            if (!asset) {
                 this.showNotification('Asset not found', 'error');
                 return;
             }
-            const asset = await assetResponse.json();
 
-            // Update asset status in database
-            const updateResponse = await fetch(`/api/assets/${asset.id}`, {
+            // Update asset via API
+            const updateResponse = await fetch(`${this.apiBase}/assets/${asset.id}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    status: 'issued',
-                    assigned_to: Number(issuedTo) || issuedTo || null
-                })
+                body: JSON.stringify({ status: 'issued', assigned_to: Number(issuedTo) || issuedTo || null })
             });
-
             if (!updateResponse.ok) {
-                this.showNotification('Failed to update asset status', 'error');
+                const error = await updateResponse.json();
+                this.showNotification(error.error || 'Failed to update asset', 'error');
                 return;
             }
 
-            // Create transaction in database
+            // Create transaction via API
             const transaction = {
-                assetId: asset.id,
-                assetNumber: asset.asset_number,
+                asset_id: asset.id,
+                asset_number: asset.asset_number,
                 action: 'issued',
-                userId: this.currentUser?.id,
-                userName: issuedBy,
+                user_id: this.currentUser?.id,
+                user_name: issuedBy,
                 timestamp: issuedAt,
                 location,
                 meta: { condition, reason, issuedTo }
             };
 
-            const transactionResponse = await fetch('/api/transactions', {
+            const transactionResponse = await fetch(`${this.apiBase}/transactions`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(transaction)
             });
-
             if (!transactionResponse.ok) {
-                this.showNotification('Failed to record transaction', 'error');
+                const error = await transactionResponse.json();
+                this.showNotification(error.error || 'Failed to record transaction', 'error');
                 return;
             }
 
@@ -833,8 +969,8 @@ class AssetManagementSystem {
             e.target.reset();
             this.loadDashboardData();
         } catch (error) {
-            console.error('Issue asset error:', error);
-            this.showNotification('Failed to issue asset. Please try again.', 'error');
+            console.error('Error issuing asset:', error);
+            this.showNotification('Failed to issue asset', 'error');
         }
     }
 
@@ -854,59 +990,63 @@ class AssetManagementSystem {
         const until = formData.get('until');
 
         try {
-            // First, fetch the asset from the database
-            const assetResponse = await fetch(`/api/assets/search/${assetNumber}`);
-            if (!assetResponse.ok) {
+            // Fetch assets from API
+            const assetsResponse = await fetch(`${this.apiBase}/assets`);
+            if (!assetsResponse.ok) {
+                this.showNotification('Failed to load assets', 'error');
+                return;
+            }
+            this.assets = await assetsResponse.json();
+
+            // Find asset
+            const asset = this.assets.find(a => a.asset_number === assetNumber);
+            if (!asset) {
                 this.showNotification('Asset not found', 'error');
                 return;
             }
-            const asset = await assetResponse.json();
 
-            // Update asset status in database
-            const updateResponse = await fetch(`/api/assets/${asset.id}`, {
+            // Update asset via API
+            const updateResponse = await fetch(`${this.apiBase}/assets/${asset.id}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    status: 'loaned',
-                    assigned_to: Number(issuedTo) || issuedTo || null
-                })
+                body: JSON.stringify({ status: 'loaned', assigned_to: Number(issuedTo) || issuedTo || null })
             });
-
             if (!updateResponse.ok) {
-                this.showNotification('Failed to update asset status', 'error');
+                const error = await updateResponse.json();
+                this.showNotification(error.error || 'Failed to update asset', 'error');
                 return;
             }
 
-            // Create transaction in database
+            // Create transaction via API
             const transaction = {
-                assetId: asset.id,
-                assetNumber: asset.asset_number,
+                asset_id: asset.id,
+                asset_number: asset.asset_number,
                 action: 'loaned',
-                userId: this.currentUser?.id,
-                userName: issuedBy,
+                user_id: this.currentUser?.id,
+                user_name: issuedBy,
                 timestamp: issuedAt,
                 location,
                 meta: { deviceName, serialNumber, condition, issuedTo, reason, until }
             };
 
-            const transactionResponse = await fetch('/api/transactions', {
+            const transactionResponse = await fetch(`${this.apiBase}/transactions`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(transaction)
             });
-
             if (!transactionResponse.ok) {
-                this.showNotification('Failed to record transaction', 'error');
+                const error = await transactionResponse.json();
+                this.showNotification(error.error || 'Failed to record transaction', 'error');
                 return;
             }
 
             await this.addLog('asset_loan', `Asset ${asset.asset_number} loaned to ${issuedTo}`);
-            this.showNotification('Asset loan recorded successfully', 'success');
+            this.showNotification('Asset loaned successfully', 'success');
             e.target.reset();
             this.loadDashboardData();
         } catch (error) {
-            console.error('Loan asset error:', error);
-            this.showNotification('Failed to loan asset. Please try again.', 'error');
+            console.error('Error loaning asset:', error);
+            this.showNotification('Failed to loan asset', 'error');
         }
     }
 
@@ -919,49 +1059,53 @@ class AssetManagementSystem {
         const condition = formData.get('returnCondition');
 
         try {
-            // First, fetch the asset from the database
-            const assetResponse = await fetch(`/api/assets/search/${assetNumber}`);
-            if (!assetResponse.ok) {
+            // Fetch assets from API
+            const assetsResponse = await fetch(`${this.apiBase}/assets`);
+            if (!assetsResponse.ok) {
+                this.showNotification('Failed to load assets', 'error');
+                return;
+            }
+            this.assets = await assetsResponse.json();
+
+            // Find asset
+            const asset = this.assets.find(a => a.asset_number === assetNumber);
+            if (!asset) {
                 this.showNotification('Asset not found', 'error');
                 return;
             }
-            const asset = await assetResponse.json();
 
-            // Update asset status in database
-            const updateResponse = await fetch(`/api/assets/${asset.id}`, {
+            // Update asset via API
+            const updateResponse = await fetch(`${this.apiBase}/assets/${asset.id}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    status: 'available',
-                    assigned_to: null
-                })
+                body: JSON.stringify({ status: 'available', assigned_to: null })
             });
-
             if (!updateResponse.ok) {
-                this.showNotification('Failed to update asset status', 'error');
+                const error = await updateResponse.json();
+                this.showNotification(error.error || 'Failed to update asset', 'error');
                 return;
             }
 
-            // Create transaction in database
+            // Create transaction via API
             const transaction = {
-                assetId: asset.id,
-                assetNumber: asset.asset_number,
+                asset_id: asset.id,
+                asset_number: asset.asset_number,
                 action: 'returned',
-                userId: this.currentUser?.id,
-                userName: this.currentUser?.username,
+                user_id: this.currentUser?.id,
+                user_name: this.currentUser?.username || 'system',
                 timestamp: returnedAt,
                 location: asset.location,
                 meta: { condition }
             };
 
-            const transactionResponse = await fetch('/api/transactions', {
+            const transactionResponse = await fetch(`${this.apiBase}/transactions`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(transaction)
             });
-
             if (!transactionResponse.ok) {
-                this.showNotification('Failed to record transaction', 'error');
+                const error = await transactionResponse.json();
+                this.showNotification(error.error || 'Failed to record transaction', 'error');
                 return;
             }
 
@@ -970,8 +1114,174 @@ class AssetManagementSystem {
             e.target.reset();
             this.loadDashboardData();
         } catch (error) {
-            console.error('Return asset error:', error);
-            this.showNotification('Failed to return asset. Please try again.', 'error');
+            console.error('Error returning asset:', error);
+            this.showNotification('Failed to return asset', 'error');
+        }
+    }
+
+    // User Management Functions
+    showAddUserForm() {
+        const content = document.getElementById('userManagementContent');
+        if (!content) return;
+
+        content.innerHTML = `
+            <form id="addUserForm" class="grid-auto-fit">
+                <div class="form-group">
+                    <label for="newUsername">Username</label>
+                    <input type="text" id="newUsername" name="username" required>
+                </div>
+                <div class="form-group">
+                    <label for="newFirstname">First Name</label>
+                    <input type="text" id="newFirstname" name="firstname" required>
+                </div>
+                <div class="form-group">
+                    <label for="newSurname">Surname</label>
+                    <input type="text" id="newSurname" name="surname" required>
+                </div>
+                <div class="form-group">
+                    <label for="newEmail">Email</label>
+                    <input type="email" id="newEmail" name="email" required>
+                </div>
+                <div class="form-group">
+                    <label for="newPassword">Password</label>
+                    <input type="password" id="newPassword" name="password" required>
+                </div>
+                <div class="form-group">
+                    <label for="newRole">Role</label>
+                    <select id="newRole" name="role" required>
+                        <option value="user">User</option>
+                        <option value="officer">Officer</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary">Add User</button>
+                    <button type="button" class="btn btn-secondary" onclick="app.loadUserList()">Cancel</button>
+                </div>
+            </form>
+        `;
+
+        // Add event listener for the form
+        const form = document.getElementById('addUserForm');
+        if (form) {
+            form.addEventListener('submit', (e) => this.handleAddUser(e));
+        }
+    }
+
+    async handleAddUser(e) {
+        e.preventDefault();
+        const formData = new FormData(e.target);
+
+        const userData = {
+            username: formData.get('username'),
+            firstname: formData.get('firstname'),
+            surname: formData.get('surname'),
+            email: formData.get('email'),
+            password: formData.get('password'),
+            role: formData.get('role') || 'user'
+        };
+
+        try {
+            const response = await fetch(`${this.apiBase}/users`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(userData)
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                this.showNotification(error.error || 'Failed to add user', 'error');
+                return;
+            }
+
+            this.showNotification('User added successfully!', 'success');
+            e.target.reset();
+            this.loadUserList();
+        } catch (error) {
+            console.error('Error adding user:', error);
+            this.showNotification('Failed to add user', 'error');
+        }
+    }
+
+    async loadUserList() {
+        const content = document.getElementById('userManagementContent');
+        if (!content) return;
+
+        try {
+            const response = await fetch(`${this.apiBase}/users`);
+            if (!response.ok) {
+                this.showNotification('Failed to load users', 'error');
+                return;
+            }
+
+            const users = await response.json();
+
+            if (users.length === 0) {
+                content.innerHTML = '<p>No users found</p>';
+                return;
+            }
+
+            const tableHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${users.map(user => `
+                            <tr>
+                                <td>${user.username}</td>
+                                <td>${user.firstname || ''} ${user.surname || ''}</td>
+                                <td>${user.email}</td>
+                                <td><span class="badge ${user.role === 'admin' ? 'success' : 'warning'}">${user.role}</span></td>
+                                <td>
+                                    <button class="btn btn-sm btn-primary" onclick="app.editUser(${user.id})">Edit</button>
+                                    <button class="btn btn-sm btn-danger" onclick="app.deleteUser(${user.id})">Delete</button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+
+            content.innerHTML = tableHTML;
+        } catch (error) {
+            console.error('Error loading users:', error);
+            this.showNotification('Failed to load users', 'error');
+        }
+    }
+
+    async editUser(userId) {
+        // For now, just show a notification that edit functionality is not implemented
+        this.showNotification('Edit user functionality coming soon', 'info');
+    }
+
+    async deleteUser(userId) {
+        if (!confirm('Are you sure you want to delete this user?')) {
+            return;
+        }
+
+        try {
+            const response = await fetch(`${this.apiBase}/users/${userId}`, {
+                method: 'DELETE'
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                this.showNotification(error.error || 'Failed to delete user', 'error');
+                return;
+            }
+
+            this.showNotification('User deleted successfully', 'success');
+            this.loadUserList();
+        } catch (error) {
+            console.error('Error deleting user:', error);
+            this.showNotification('Failed to delete user', 'error');
         }
     }
 
@@ -981,359 +1291,28 @@ class AssetManagementSystem {
             action,
             message,
             user: this.currentUser?.username || 'system',
-            userId: this.currentUser?.id,
+            user_id: this.currentUser?.id,
             timestamp: new Date().toISOString(),
-            ipAddress: '', // Could be populated from client-side
-            userAgent: navigator.userAgent
+            ip_address: '', // Could be populated from client-side
+            user_agent: navigator.userAgent
         };
 
         try {
-            await fetch('/api/logs', {
+            // Add log entry via API
+            const response = await fetch(`${this.apiBase}/logs`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(logEntry)
             });
+
+            if (!response.ok) {
+                console.error('Failed to add log entry:', await response.json());
+            }
         } catch (error) {
-            console.error('Failed to save log:', error);
+            console.error('Error adding log:', error);
         }
     }
-
-    // Mock AD search (replace with real AD integration as needed)
-    searchActiveDirectory(query) {
-        const directory = [
-            { id: 101, name: 'Shadie Louw', email: 'louwS@namwater.com.na' },
-            { id: 102, name: 'Tjivikua Mc-Claude', email: 'tjivikuaM@namwater.com.na' },
-            { id: 103, name: 'Asset Management', email: 'assetmanagement@namwater.com.na' },
-        ];
-        const term = String(query || '').toLowerCase();
-        return directory.filter(e => e.name.toLowerCase().includes(term) || e.email.toLowerCase().includes(term));
-    }
-
-    // Report Generation Functions
-    generateAssetReport() {
-        const container = document.getElementById('assetReportContainer');
-        if (!container) return;
-
-        if (this.assets.length === 0) {
-            container.innerHTML = '<p>No assets found</p>';
-            return;
-        }
-
-        let tableRows = '';
-        this.assets.forEach(asset => {
-            tableRows += '<tr>' +
-                '<td>' + (asset.asset_number || asset.assetNumber) + '</td>' +
-                '<td>' + asset.type + '</td>' +
-                '<td>' + (asset.brand || 'N/A') + '</td>' +
-                '<td>' + (asset.model || asset.description || 'N/A') + '</td>' +
-                '<td>' + (asset.serial_number || 'N/A') + '</td>' +
-                '<td><span class="badge ' + (asset.status === 'available' ? 'success' : 'warning') + '">' + asset.status + '</span></td>' +
-                '<td>' + asset.location + '</td>' +
-                '<td>' + (asset.condition_status || 'Good') + '</td>' +
-                '<td>' + (asset.updated_at ? new Date(asset.updated_at).toLocaleDateString() : 'N/A') + '</td>' +
-                '</tr>';
-        });
-
-        const tableHTML = '<h3>Asset Inventory Report</h3>' +
-            '<table>' +
-            '<thead>' +
-            '<tr>' +
-            '<th>Asset Number</th>' +
-            '<th>Type</th>' +
-            '<th>Brand</th>' +
-            '<th>Model</th>' +
-            '<th>Serial Number</th>' +
-            '<th>Status</th>' +
-            '<th>Location</th>' +
-            '<th>Condition</th>' +
-            '<th>Last Updated</th>' +
-            '</tr>' +
-            '</thead>' +
-            '<tbody>' +
-            tableRows +
-            '</tbody>' +
-            '</table>';
-
-        container.innerHTML = tableHTML;
-    }
-
-    generateTransactionReport() {
-        const container = document.getElementById('transactionReportContainer');
-        if (!container) return;
-
-        if (this.transactions.length === 0) {
-            container.innerHTML = '<p>No transactions found</p>';
-            return;
-        }
-
-        const tableHTML = `
-            <h3>Transaction History Report</h3>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Asset</th>
-                        <th>Action</th>
-                        <th>User</th>
-                        <th>Location</th>
-                        <th>Condition</th>
-                        <th>Timestamp</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${this.transactions.map(t => `
-                        <tr>
-                            <td>${t.assetNumber}</td>
-                            <td><span class="badge ${t.action === 'in' ? 'success' : 'warning'}">${t.action.toUpperCase()}</span></td>
-                            <td>${t.userName}</td>
-                            <td>${t.location || 'Main Office'}</td>
-                            <td>${t.meta?.condition || 'Good'}</td>
-                            <td>${new Date(t.timestamp).toLocaleString()}</td>
-                        </tr>
-                    `).join('')}
-                </tbody>
-            </table>
-        `;
-
-        container.innerHTML = tableHTML;
-    }
-
-    generateUserReport() {
-        const container = document.getElementById('userReportContainer');
-        if (!container) return;
-
-        if (this.users.length === 0) {
-            container.innerHTML = '<p>No users found</p>';
-            return;
-        }
-
-        const tableHTML = `
-            <h3>User Management Report</h3>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Name</th>
-                        <th>Username</th>
-                        <th>Email</th>
-                        <th>Role</th>
-                        <th>Created Date</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${this.users.map(user => `
-                        <tr>
-                            <td>${user.firstname || ''} ${user.surname || ''} ${user.name || ''}`.trim()</td>
-                            <td>${user.username}</td>
-                            <td>${user.email || 'N/A'}</td>
-                            <td><span class="badge ${user.role === 'admin' ? 'success' : 'info'}">${user.role}</span></td>
-                            <td>${user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A'}</td>
-                            <td><span class="badge success">Active</span></td>
-                        </tr>
-                    `).join('')}
-                </tbody>
-            </table>
-        `;
-
-        container.innerHTML = tableHTML;
-    }
-
-    generateHelpdeskReport() {
-        const container = document.getElementById('helpdeskReportContainer');
-        if (!container) return;
-
-        // For now, show a placeholder since helpdesk functionality is not fully implemented
-        const tableHTML = `
-            <h3>Helpdesk Activity Report</h3>
-            <p>Helpdesk functionality is currently under development.</p>
-            <div class="dashboard-card">
-                <h4>Summary Statistics</h4>
-                <p>Total Tickets: 0</p>
-                <p>Open Tickets: 0</p>
-                <p>Resolved Tickets: 0</p>
-                <p>Average Resolution Time: N/A</p>
-            </div>
-        `;
-
-        container.innerHTML = tableHTML;
-    }
-
-    generateEntranceLogReport() {
-        const container = document.getElementById('entranceLogReportContainer');
-        if (!container) return;
-
-        const entranceLogs = this.getEntranceLogs();
-
-        if (entranceLogs.length === 0) {
-            container.innerHTML = '<p>No entrance logs found</p>';
-            return;
-        }
-
-        const tableHTML = `
-            <h3>Entrance Scan Logs Report</h3>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Asset Number</th>
-                        <th>Laptop Type</th>
-                        <th>Employee Name</th>
-                        <th>Brand</th>
-                        <th>Model</th>
-                        <th>Serial Number</th>
-                        <th>Purpose</th>
-                        <th>Condition</th>
-                        <th>Action</th>
-                        <th>Officer</th>
-                        <th>Timestamp</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${entranceLogs.map(log => `
-                        <tr>
-                            <td>${log.assetNumber}</td>
-                            <td><span class="badge ${log.laptopType === 'company' ? 'success' : 'info'}">${log.laptopType}</span></td>
-                            <td>${log.employeeName || 'N/A'}</td>
-                            <td>${log.laptopBrand || 'N/A'}</td>
-                            <td>${log.laptopModel || 'N/A'}</td>
-                            <td>${log.serialNumber || 'N/A'}</td>
-                            <td>${log.purpose || 'N/A'}</td>
-                            <td>${log.condition || 'Good'}</td>
-                            <td><span class="badge ${log.action === 'check_in' ? 'success' : 'warning'}">${log.action.replace('_', ' ').toUpperCase()}</span></td>
-                            <td>${log.officerName}</td>
-                            <td>${new Date(log.timestamp).toLocaleString()}</td>
-                        </tr>
-                    `).join('')}
-                </tbody>
-            </table>
-        `;
-
-        container.innerHTML = tableHTML;
-    }
 }
 
-// Initialize the application
-const app = new AssetManagementSystem();
-
-// Global functions for HTML onclick handlers
-function togglePasswordVisibility(inputId) {
-    const input = document.getElementById(inputId);
-    const eye = input.nextElementSibling;
-    
-    if (input.type === 'password') {
-        input.type = 'text';
-        eye.textContent = '🙈';
-    } else {
-        input.type = 'password';
-        eye.textContent = '👁';
-    }
-}
-
-// --- Helpdesk Navigation & Actions Implementation ---
-
-// Only allow helpdesk actions if user can access
-function setupHelpdeskNavigation() {
-    const dashboardBtn = document.getElementById('helpdesk-dashboard-btn');
-    const allTicketsBtn = document.getElementById('helpdesk-all-tickets-btn');
-    const newTicketBtn = document.getElementById('helpdesk-new-ticket-btn');
-    const myTicketsBtn = document.getElementById('helpdesk-my-tickets-btn');
-    const reportsBtn = document.getElementById('helpdesk-reports-btn');
-    const contentDiv = document.getElementById('content');
-
-    if (!dashboardBtn || !allTicketsBtn || !newTicketBtn || !myTicketsBtn || !reportsBtn || !contentDiv) return;
-
-    dashboardBtn.onclick = () => showHelpdeskDashboard(contentDiv);
-    allTicketsBtn.onclick = () => showHelpdeskAllTickets(contentDiv);
-    newTicketBtn.onclick = () => showHelpdeskNewTicket(contentDiv);
-    myTicketsBtn.onclick = () => showHelpdeskMyTickets(contentDiv);
-    reportsBtn.onclick = () => showHelpdeskReports(contentDiv);
-
-    // Show dashboard by default
-    showHelpdeskDashboard(contentDiv);
-}
-
-function showHelpdeskDashboard(contentDiv) {
-    contentDiv.innerHTML = `
-        <h2>Dashboard</h2>
-        <p>Overview of helpdesk activities and ticket stats.</p>
-    `;
-}
-
-function showHelpdeskAllTickets(contentDiv) {
-    contentDiv.innerHTML = `
-        <h2>All Tickets</h2>
-        <p>All submitted tickets will be listed here.</p>
-    `;
-}
-
-function showHelpdeskNewTicket(contentDiv) {
-    contentDiv.innerHTML = `
-        <h2>New Ticket</h2>
-        <form id="helpdeskNewTicketForm">
-            <label>Subject:<br>
-                <input type="text" name="subject" required>
-            </label><br><br>
-            <label>Description:<br>
-                <textarea name="description" rows="4" required></textarea>
-            </label><br><br>
-            <button type="submit">Submit Ticket</button>
-        </form>
-    `;
-    const form = document.getElementById('helpdeskNewTicketForm');
-    if (form) {
-        form.onsubmit = function(e) {
-            e.preventDefault();
-            app.showNotification('Ticket submitted!', 'success');
-            form.reset();
-        };
-    }
-}
-
-function showHelpdeskMyTickets(contentDiv) {
-    contentDiv.innerHTML = `
-        <h2>My Tickets</h2>
-        <p>Your submitted tickets will be shown here.</p>
-    `;
-}
-
-function showHelpdeskReports(contentDiv) {
-    contentDiv.innerHTML = `
-        <h2>Reports</h2>
-        <p>Helpdesk reports and analytics will be displayed here.</p>
-    `;
-}
-
-// Attach helpdesk navigation if on helpdesk.html and user is allowed
-document.addEventListener('DOMContentLoaded', () => {
-    if (window.location.pathname.endsWith('helpdesk.html') && app.canAccessHelpDesk()) {
-        setupHelpdeskNavigation();
-    }
-});
-
-// This code runs in the browser, not in Node.js!
-async function loginUser(username, password) {
-  try {
-    const response = await fetch('http://localhost:3000/api/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password })
-    });
-    if (!response.ok) {
-      const errorData = await response.json();
-      alert(errorData.error || 'Login failed');
-      return null;
-    }
-    const user = await response.json();
-    sessionStorage.setItem('user', JSON.stringify(user));
-    window.location.href = 'dashboard.html';
-    return user;
-  } catch (error) {
-    alert('Network error: ' + error.message);
-    return null;
-  }
-}
-
-document.getElementById('loginForm').addEventListener('submit', function(e) {
-  e.preventDefault();
-  const username = document.getElementById('username').value;
-  const password = document.getElementById('password').value;
-  loginUser(username, password);
-});
+// Global app instance
+window.app = new AssetManagementSystem();

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Management - NamWater Asset Management</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="helpdesk.css">
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <div class="logo">
+                <h1>NamWater Asset Management</h1>
+            </div>
+            <nav>
+                <a href="dashboard.html">Dashboard</a>
+                <a href="scan.html">Scan Assets</a>
+                <a href="add-asset.html">Add Asset</a>
+                <a href="reports.html">Reports</a>
+                <a href="helpdesk.html" id="helpdesk-link">Help Desk</a>
+                <button id="logoutBtn" class="btn btn-danger ml-auto">Logout</button>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <div class="container">
+            <h2>User Management</h2>
+
+            <!-- Add User Form -->
+            <div class="dashboard-card">
+                <h3>Add New User</h3>
+                <form id="addUserForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="username">Username:</label>
+                            <input type="text" id="username" name="username" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="password">Password:</label>
+                            <input type="password" id="password" name="password" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="firstname">First Name:</label>
+                            <input type="text" id="firstname" name="firstname" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="surname">Surname:</label>
+                            <input type="text" id="surname" name="surname" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="email">Email:</label>
+                            <input type="email" id="email" name="email" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="role">Role:</label>
+                            <select id="role" name="role" required>
+                                <option value="user">User</option>
+                                <option value="admin">Admin</option>
+                                <option value="officer">Officer</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Add User</button>
+                </form>
+            </div>
+
+            <!-- Users List -->
+            <div class="dashboard-card">
+                <h3>Existing Users</h3>
+                <div id="usersList">
+                    <p>Loading users...</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="app_updated.ts"></script>
+    <script>
+        // Check if user can manage users
+        if (!app.canManageUsers()) {
+            document.body.innerHTML = '<div class="container"><h2>Access Denied</h2><p>You do not have permission to access this page.</p><a href="dashboard.html">Return to Dashboard</a></div>';
+        }
+
+        // Load users list
+        async function loadUsers() {
+            try {
+                const response = await fetch('/api/users');
+                if (response.ok) {
+                    const users = await response.json();
+                    displayUsers(users);
+                } else {
+                    document.getElementById('usersList').innerHTML = '<p>Failed to load users</p>';
+                }
+            } catch (error) {
+                console.error('Error loading users:', error);
+                document.getElementById('usersList').innerHTML = '<p>Error loading users</p>';
+            }
+        }
+
+        function displayUsers(users) {
+            if (users.length === 0) {
+                document.getElementById('usersList').innerHTML = '<p>No users found</p>';
+                return;
+            }
+
+            const tableHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Created</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${users.map(user => `
+                            <tr>
+                                <td>${(user.firstname || '') + ' ' + (user.surname || '')}</td>
+                                <td>${user.username}</td>
+                                <td>${user.email || 'N/A'}</td>
+                                <td><span class="badge ${user.role === 'admin' ? 'success' : 'info'}">${user.role}</span></td>
+                                <td>${user.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A'}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-warning" onclick="editUser(${user.id})">Edit</button>
+                                    <button class="btn btn-sm btn-danger" onclick="deleteUser(${user.id}, '${user.username}')">Delete</button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+
+            document.getElementById('usersList').innerHTML = tableHTML;
+        }
+
+        // Add user form handler
+        document.getElementById('addUserForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const formData = new FormData(e.target);
+            const userData = {
+                username: formData.get('username'),
+                password: formData.get('password'),
+                firstname: formData.get('firstname'),
+                surname: formData.get('surname'),
+                email: formData.get('email'),
+                role: formData.get('role')
+            };
+
+            try {
+                const response = await fetch('/api/users', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(userData)
+                });
+
+                if (response.ok) {
+                    app.showNotification('User added successfully!', 'success');
+                    e.target.reset();
+                    loadUsers();
+                } else {
+                    const error = await response.json();
+                    app.showNotification(`Failed to add user: ${error.error}`, 'error');
+                }
+            } catch (error) {
+                console.error('Error adding user:', error);
+                app.showNotification('Failed to add user. Please try again.', 'error');
+            }
+        });
+
+        // Edit user function
+        async function editUser(userId) {
+            // For now, just show a notification
+            app.showNotification('Edit user functionality coming soon', 'info');
+        }
+
+        // Delete user function
+        async function deleteUser(userId, username) {
+            if (!confirm(`Are you sure you want to delete user "${username}"?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/users/${userId}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    app.showNotification('User deleted successfully!', 'success');
+                    loadUsers();
+                } else {
+                    const error = await response.json();
+                    app.showNotification(`Failed to delete user: ${error.error}`, 'error');
+                }
+            } catch (error) {
+                console.error('Error deleting user:', error);
+                app.showNotification('Failed to delete user. Please try again.', 'error');
+            }
+        }
+
+        // Load users on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            loadUsers();
+        });
+    </script>
+</body>
+</html>

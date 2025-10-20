@@ -17,16 +17,34 @@
         .log-table th { background: #f7f7fa; }
         .log-table tr:nth-child(even) { background: #fafbfc; }
         .report-controls { margin: 24px 0 12px 0; display: flex; gap: 10px; flex-wrap: wrap; }
+        
+        /* Navigation styling for officer/admin */
+        #officerNav, #adminNav { 
+            display: flex !important; 
+            gap: 2rem; 
+            align-items: center; 
+            width: 100%; 
+        }
+        #scanNav { width: 100%; }
     </style>
 </head>
 <body>
 <div class="container">
     <header class="header">
         <h1>Entrance Scan</h1>
-        <nav class="nav">
-            <a href="dashboard.html" class="nav-link">Dashboard</a>
-            <a href="reports.html" class="nav-link">Reports</a>
-            <button id="logoutBtn" class="btn btn-danger" style="margin-left:auto;">Logout</button>
+        <nav class="nav" id="scanNav">
+            <!-- Officer Navigation -->
+            <div id="officerNav" style="display:none;">
+                <a href="index.html" class="nav-link">🏠 Home</a>
+                <button id="logoutBtnOfficer" class="btn btn-danger" style="margin-left:auto;">Logout</button>
+            </div>
+            
+            <!-- Admin/Manager Navigation -->
+            <div id="adminNav" style="display:none;">
+                <a href="dashboard_updated.html" class="nav-link">← Back to Dashboard</a>
+                <a href="reports.html" class="nav-link">Reports</a>
+                <button id="logoutBtn" class="btn btn-danger" style="margin-left:auto;">Logout</button>
+            </div>
         </nav>
     </header>
     <main class="main-content">
@@ -106,11 +124,25 @@
             <div id="logsTable"></div>
         </div>
     </main>
+    <footer class="footer" id="scanFooter">
+        <p>&copy; 2025 Asset Management System - NamWater. All rights reserved.</p>
+    </footer>
 </div>
 <script src="app.js"></script>
 <script>
     // --- Officer/Entrance Scan Logic ---
+    
+    // Wait for app to be initialized
+    function waitForApp(callback) {
+        if (window.app) {
+            callback();
+        } else {
+            setTimeout(() => waitForApp(callback), 100);
+        }
+    }
+    
     document.addEventListener('DOMContentLoaded', function() {
+        waitForApp(function() {
         const pcTypeRadios = document.getElementsByName('pcType');
         const manualFields = document.getElementById('manualFields');
         const scanResult = document.getElementById('scanResult');
@@ -272,20 +304,35 @@
             URL.revokeObjectURL(url);
         });
 
-        // Initial render
-        renderLogsTable();
-    });
-
-    document.addEventListener('DOMContentLoaded', function() {
-        const user = window.app?.currentUser;
-        if (
-            user &&
-            (user.username === 'officer1@namwater.com.na' ||
-             user.username === 'officer2@namwater.com.na')
-        ) {
-            // Hide navigation for officers
-            document.querySelectorAll('.nav, .footer').forEach(el => el.style.display = 'none');
-        }
+            // Initial render
+            renderLogsTable();
+            
+            // Show appropriate navigation based on user role
+            const user = window.app?.currentUser;
+            const isOfficer = user && user.role === 'officer';
+            
+            if (isOfficer) {
+                // Show officer navigation (Home + Logout)
+                document.getElementById('officerNav').style.display = 'flex';
+                document.getElementById('adminNav').style.display = 'none';
+                document.getElementById('scanFooter').style.display = 'block';
+                
+                // Setup officer logout
+                document.getElementById('logoutBtnOfficer').addEventListener('click', () => {
+                    window.app.logout();
+                });
+            } else {
+                // Show admin navigation (Back + Reports + Logout)
+                document.getElementById('officerNav').style.display = 'none';
+                document.getElementById('adminNav').style.display = 'flex';
+                document.getElementById('scanFooter').style.display = 'block';
+                
+                // Setup admin logout
+                document.getElementById('logoutBtn').addEventListener('click', () => {
+                    window.app.logout();
+                });
+            }
+        });
     });
 </script>
 </body>

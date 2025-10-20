@@ -1,0 +1,30 @@
+{
+  "name": "management-system",
+  "version": "1.0.0",
+  "description": "A modern, responsive web application for managing company assets and IT help desk operations, built with HTML, CSS, and JavaScript. This application allows users to track assets, manage check-ins and check-outs, generate reports, manage user accounts, and handle entrance/exit logging for company and personal PCs.",
+  "main": "app.js",
+  "scripts": {
+    "start": "node server_updated.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ally-Ismael/Management-System.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Ally-Ismael/Management-System/issues"
+  },
+  "homepage": "https://github.com/Ally-Ismael/Management-System#readme",
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "mailparser": "^3.7.5",
+    "mysql2": "^3.14.5",
+    "node-imap": "^0.9.6",
+    "nodemailer": "^7.0.9"
+  }
+}
