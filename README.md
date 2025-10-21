@@ -212,7 +212,7 @@ This project is open source and available under the [MIT License](LICENSE).
 
 ## Support
 
-For support or questions, please open an issue in the repository or contact the development team.
+For support or questions, please open an issue in the repository or contact  Ismael.
 
 ---
 
